@@ -1,3 +1,7 @@
+## 2.10.3
+
+- Security: axios updated in the app (lockfile only)
+
 ## 2.10.2
 
 - A page with no readable ingredients (a cookie or login wall, for example) is no longer saved as an empty recipe. The import stops with a message saying what was missing
