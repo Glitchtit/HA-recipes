@@ -1,3 +1,8 @@
+## 2.10.4
+
+- When adding a recipe to the shopping list or removing a recipe fails, the message says why instead of only "Could not add to the shopping list" or "Could not remove the recipe"
+- Integration 0.2.8: `ha_recipes.scrape_url` waits up to 10 minutes, as long as the add-on allows, instead of giving up after 2 minutes while the add-on goes on and saves the recipe (a retry then saved it twice). A failed import reports the add-on's own reason
+
 ## 2.10.3
 
 - Security: axios updated in the app (lockfile only)
