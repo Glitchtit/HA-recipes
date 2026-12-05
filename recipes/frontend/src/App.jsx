@@ -928,8 +928,8 @@ export default function App() {
         } else {
           addToast(data.error || 'Could not add to the shopping list', 'error');
         }
-      } catch {
-        addToast('Could not add to the shopping list', 'error');
+      } catch (err) {
+        addToast(err?.response?.data?.error || 'Could not add to the shopping list', 'error');
       }
     },
     [selectedRecipeId, addToast],
@@ -991,8 +991,8 @@ export default function App() {
       addToast(`Recipe "${name}" removed`, 'success');
       closeDetail();
       loadRecipes();
-    } catch {
-      addToast('Could not remove the recipe', 'error');
+    } catch (err) {
+      addToast(err?.response?.data?.error || 'Could not remove the recipe', 'error');
     }
   }, [deleteDialog, addToast, closeDetail, loadRecipes]);
 
