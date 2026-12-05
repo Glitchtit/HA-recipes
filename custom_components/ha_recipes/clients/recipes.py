@@ -50,10 +50,20 @@ class RecipesClient:
         """POST a web URL to the scrape pipeline. Returns the parsed recipe
         plus Storage match info. Backend strips the envelope's "success" key
         and merges the rest, so we return the whole dict minus "success"."""
-        async with httpx.AsyncClient(verify=get_default_context(), timeout=120) as client:
+        # The backend's own steps (AI extraction, Storage resolve) can take
+        # several minutes and the add-on's nginx allows 600 s. Giving up
+        # earlier reports a failure while the backend still saves the recipe.
+        async with httpx.AsyncClient(verify=get_default_context(), timeout=600) as client:
             r = await client.post(
                 f"{self.base_url}/api/recipe/scrape", json={"url": url}
             )
+            if r.is_error:
+                try:
+                    error = r.json().get("error")
+                except Exception:
+                    error = None
+                if error:
+                    raise RuntimeError(error)
             r.raise_for_status()
             data = _unwrap(r.json())
         out = dict(data)
