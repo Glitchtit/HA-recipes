@@ -361,21 +361,44 @@ def _storage() -> requests.Session:
     return _storage_session
 
 
+STORAGE_TIMEOUT = 30  # seconds; a stalled Storage call must not hold _op_lock forever
+
+
+def _raise_for_storage(r: requests.Response) -> None:
+    """On an error status, raise with Storage's own reason (its JSON `detail`
+    or `error`), falling back to the HTTP status line."""
+    if r.status_code < 400:
+        return
+    reason = ""
+    try:
+        body = r.json()
+    except ValueError:
+        body = None
+    if isinstance(body, dict):
+        reason = body.get("detail") or body.get("error") or ""
+        if not isinstance(reason, str):
+            reason = json.dumps(reason, ensure_ascii=False)
+    raise RuntimeError(f"Storage: {reason}" if reason else f"Storage: HTTP {r.status_code} {r.reason}")
+
+
 def _api_get(path: str, **kwargs) -> Any:
+    kwargs.setdefault("timeout", STORAGE_TIMEOUT)
     r = _storage().get(f"{STORAGE_URL}/api/{path}", **kwargs)
-    r.raise_for_status()
+    _raise_for_storage(r)
     return r.json()
 
 
 def _api_post(path: str, data: dict | None = None, **kwargs) -> Any:
+    kwargs.setdefault("timeout", STORAGE_TIMEOUT)
     r = _storage().post(f"{STORAGE_URL}/api/{path}", json=data, **kwargs)
-    r.raise_for_status()
+    _raise_for_storage(r)
     return r.json() if r.content else {}
 
 
 def _api_put(path: str, data: dict | None = None, **kwargs) -> Any:
+    kwargs.setdefault("timeout", STORAGE_TIMEOUT)
     r = _storage().put(f"{STORAGE_URL}/api/{path}", json=data, **kwargs)
-    r.raise_for_status()
+    _raise_for_storage(r)
     return r.json() if r.content else {}
 
 
@@ -384,14 +407,15 @@ def _api_put_raw(path: str, data: bytes, content_type: str = "application/octet-
         f"{STORAGE_URL}/api/{path}",
         data=data,
         headers={"Content-Type": content_type},
+        timeout=STORAGE_TIMEOUT,
     )
-    r.raise_for_status()
+    _raise_for_storage(r)
     return r.json() if r.content else {}
 
 
 def _api_delete(path: str) -> None:
-    r = _storage().delete(f"{STORAGE_URL}/api/{path}")
-    r.raise_for_status()
+    r = _storage().delete(f"{STORAGE_URL}/api/{path}", timeout=STORAGE_TIMEOUT)
+    _raise_for_storage(r)
 
 
 # ---------------------------------------------------------------------------
