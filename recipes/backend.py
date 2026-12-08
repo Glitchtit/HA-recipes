@@ -6,6 +6,7 @@ missing-product discovery via the scraper addon, and recipe CRUD.
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 import os
@@ -996,7 +997,11 @@ def _get_recipe_detail(recipe_id: int) -> dict:
         if line.startswith("Source: "):
             if not source_url:
                 source_url = line[8:].strip()
-        elif line:
+            continue
+        # Steps are scraped page text and the panel shows them as plain
+        # text; old recipes stored them with HTML tags (<p>, <li>).
+        line = html.unescape(re.sub(r"<[^>]+>", "", line)).strip()
+        if line:
             instructions.append(line)
 
     return {

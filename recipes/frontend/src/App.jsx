@@ -267,7 +267,7 @@ function RecipeDetail({ recipe, onClose, onAddToShoppingList, onCook, onDelete, 
             </h3>
             <ol className="list-decimal pl-5 space-y-3 text-gray-300 text-sm">
               {recipe.instructions.map((step, i) => (
-                <li key={i} className="leading-relaxed pl-1" dangerouslySetInnerHTML={{ __html: step }} />
+                <li key={i} className="leading-relaxed pl-1">{step}</li>
               ))}
             </ol>
           </div>

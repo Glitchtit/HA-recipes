@@ -109,6 +109,15 @@ class TestRecipeDetailDelegatesAvailability:
         assert detail["ingredients"][0]["status"] == "green"
         assert detail["instructions"] == ["Step one", "Step two"]
 
+    def test_instruction_html_comes_back_as_plain_text(self, monkeypatch):
+        self._setup(monkeypatch,
+                    ingredient={"id": 1, "product_id": 5, "amount": 2, "note": "",
+                                "specificity": "loose", "product_name": "X"},
+                    availability_status="green")
+        recipe = backend._api_get("recipes/99")
+        recipe["description"] = "<img src=x onerror=alert(1)>Mix &amp; stir\n<p></p>\n<p>Bake</p>"
+        assert backend._get_recipe_detail(99)["instructions"] == ["Mix & stir", "Bake"]
+
     def test_substitute_details_come_from_storage(self, monkeypatch):
         self._setup(monkeypatch,
                     ingredient={"id": 1, "product_id": 5, "amount": 2, "note": "",
