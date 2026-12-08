@@ -981,6 +981,7 @@ def _get_recipe_detail(recipe_id: int) -> dict:
     recipe = _api_get(f"recipes/{recipe_id}")
 
     by_ingredient: dict[int, dict] = {}
+    availability_error = False
     try:
         avail = _api_get(f"recipes/{recipe_id}/availability")
         by_ingredient = {
@@ -988,6 +989,8 @@ def _get_recipe_detail(recipe_id: int) -> dict:
         }
     except Exception as exc:
         log.warning("Availability fetch failed for recipe %d: %s", recipe_id, exc)
+        # Unknown, not missing: red would send someone to buy what is at home.
+        availability_error = True
 
     ingredients = []
     for pos in recipe.get("ingredients", []):
@@ -1003,7 +1006,7 @@ def _get_recipe_detail(recipe_id: int) -> dict:
             "unit_abbrev": pos.get("unit_abbreviation", ""),
             "note": pos.get("note", ""),
             "specificity": pos.get("specificity", "loose"),
-            "status": a.get("status", "red"),
+            "status": "unknown" if availability_error else a.get("status", "red"),
             "available": a.get("available"),
             "approx": bool(a.get("approx")),
             "substitute": bool(a.get("substitute")),
@@ -1036,6 +1039,7 @@ def _get_recipe_detail(recipe_id: int) -> dict:
         "source_url": source_url,
         "ingredients": ingredients,
         "instructions": instructions,
+        "availability_error": availability_error,
     }
 
 
