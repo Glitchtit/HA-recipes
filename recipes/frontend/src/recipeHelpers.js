@@ -31,6 +31,15 @@ export function sortRecipes(recipes) {
   return [...recipes].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'fi'));
 }
 
+// Colour of an ingredient row: in stock, partly in stock, unknown (Storage
+// could not be asked; grey, so it does not read as missing) or missing.
+export function ingredientRowClass(status) {
+  if (status === 'green') return 'bg-brand-orange text-white';
+  if (status === 'yellow') return 'bg-amber-900/40 text-amber-300';
+  if (status === 'unknown') return 'bg-gray-700 text-gray-300';
+  return 'bg-red-900/40 text-red-300';
+}
+
 // "1 dl in stock" for an ingredient that is only partly in stock.
 export function haveText(ing) {
   if (ing.status !== 'yellow' || !(ing.amount_needed > 0)) return '';

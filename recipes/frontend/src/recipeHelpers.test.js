@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  fixPayload, formatQty, genericWord, haveText, initialBinding, parseAmount, recipeBadge,
+  fixPayload, formatQty, genericWord, haveText, ingredientRowClass, initialBinding, parseAmount, recipeBadge,
   searchConcepts, servingsText, shouldTeachAlias, skippedText, sortRecipes, substituteText,
 } from './recipeHelpers.js';
 
@@ -119,4 +119,12 @@ test('skipped import lines are named, three at most', () => {
   assert.equal(skippedText(['1 st ???']), 'Skipped 1 line that was not recognized: "1 st ???"');
   assert.equal(skippedText(['a', 'b', 'c', 'd']),
     'Skipped 4 lines that were not recognized: "a", "b", "c" and 1 more');
+});
+
+test('ingredient rows: unknown stock is grey, not red like missing', () => {
+  assert.match(ingredientRowClass('green'), /brand-orange/);
+  assert.match(ingredientRowClass('yellow'), /amber/);
+  assert.match(ingredientRowClass('red'), /red/);
+  assert.doesNotMatch(ingredientRowClass('unknown'), /red|amber|orange|emerald/);
+  assert.match(ingredientRowClass('unknown'), /gray/);
 });

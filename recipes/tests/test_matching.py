@@ -109,6 +109,15 @@ class TestRecipeDetailDelegatesAvailability:
         assert detail["ingredients"][0]["status"] == "green"
         assert detail["instructions"] == ["Step one", "Step two"]
 
+    def test_instruction_html_comes_back_as_plain_text(self, monkeypatch):
+        self._setup(monkeypatch,
+                    ingredient={"id": 1, "product_id": 5, "amount": 2, "note": "",
+                                "specificity": "loose", "product_name": "X"},
+                    availability_status="green")
+        recipe = backend._api_get("recipes/99")
+        recipe["description"] = "<img src=x onerror=alert(1)>Mix &amp; stir\n<p></p>\n<p>Bake</p>"
+        assert backend._get_recipe_detail(99)["instructions"] == ["Mix & stir", "Bake"]
+
     def test_substitute_details_come_from_storage(self, monkeypatch):
         self._setup(monkeypatch,
                     ingredient={"id": 1, "product_id": 5, "amount": 2, "note": "",
@@ -141,9 +150,10 @@ class TestRecipeDetailDelegatesAvailability:
         detail = backend._get_recipe_detail(99)
         assert detail["ingredients"][0]["status"] == "red"
 
-    def test_availability_fetch_failure_degrades_to_red(self, monkeypatch):
+    def test_availability_fetch_failure_degrades_to_unknown(self, monkeypatch):
         """If Storage's availability endpoint errors, the detail view must
-        still render (status red) instead of raising."""
+        still render instead of raising, with the stock unknown, not red
+        (missing), so nobody buys what is already at home."""
         recipe_payload = {
             "id": 99, "name": "Test Recipe", "description": "",
             "source_url": "", "servings": 1, "picture_filename": None,
@@ -161,7 +171,8 @@ class TestRecipeDetailDelegatesAvailability:
 
         monkeypatch.setattr(backend, "_api_get", fake_api_get)
         detail = backend._get_recipe_detail(99)
-        assert detail["ingredients"][0]["status"] == "red"
+        assert detail["ingredients"][0]["status"] == "unknown"
+        assert detail["availability_error"] is True
 
 
 class TestShoppingDelegatesToStorage:

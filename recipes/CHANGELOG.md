@@ -1,3 +1,11 @@
+## 2.10.5
+
+- Security: recipe steps imported from a web page are shown as plain text. Before, HTML in a step was put into the page as it was and could run code inside Home Assistant
+- A stalled Storage call gives up after 30 seconds instead of holding up imports, and Storage errors say Storage's own reason instead of only a URL
+- When stock cannot be checked, ingredients show as unknown (grey) with a note, instead of all showing as missing
+- The "What's new" popup appears again: the changelog is now part of the image build
+- Integration 0.2.9: Assist's recipe errors say why (the add-on's own reason, or that it timed out) instead of coming back empty. The setup form finds the add-on installed from the store and fills in its real address; the fallback address is now `http://0a9ed235-recipes:8100` instead of one that never answered
+
 ## 2.10.4
 
 - When adding a recipe to the shopping list or removing a recipe fails, the message says why instead of only "Could not add to the shopping list" or "Could not remove the recipe"

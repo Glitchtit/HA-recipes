@@ -20,7 +20,7 @@ scrape_url:
   description: >
     Import a recipe from a web URL. Storage binds every ingredient line to a
     product; returns the new recipe's id and name, and any lines it could not
-    read (skipped). Runs the full AI pipeline and can take up to a minute.
+    read (skipped). Runs the full AI pipeline and can take several minutes (gives up after 10).
   fields:
     url:
       name: Recipe URL

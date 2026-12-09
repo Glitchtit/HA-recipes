@@ -23,6 +23,14 @@ def filter_recipes_by_query(
     return [r for r in recipes if all(w in (r.get("name") or "").lower() for w in words)]
 
 
+def error_reason(exc: BaseException) -> str:
+    """Text for a failed call that is never empty: httpx timeouts have an
+    empty str(), which left Assist with "Failed to list recipes: "."""
+    if isinstance(exc, TimeoutError) or type(exc).__name__.endswith("Timeout"):
+        return "timed out"
+    return str(exc) or type(exc).__name__
+
+
 async def run_scrape(recipes_client: Any, url: str) -> dict[str, Any]:
     """Proxy a scrape request and return the parsed recipe + Storage matches.
 

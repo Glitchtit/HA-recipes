@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import WhatsNewModal from './components/WhatsNewModal';
 import IngredientFixSheet from './IngredientFixSheet';
-import { formatQty, haveText, recipeBadge, servingsText, skippedText, sortRecipes, substituteText } from './recipeHelpers';
+import { formatQty, haveText, ingredientRowClass, recipeBadge, servingsText, skippedText, sortRecipes, substituteText } from './recipeHelpers';
 
 // ---------------------------------------------------------------------------
 // Ingress-path awareness
@@ -221,6 +221,9 @@ function RecipeDetail({ recipe, onClose, onAddToShoppingList, onCook, onDelete, 
           <h3 className="text-sm font-bold text-gray-300 uppercase tracking-wide mb-2">
             Ingredients
           </h3>
+          {recipe.availability_error && (
+            <p className="text-xs text-gray-400 mb-2">Stock could not be checked</p>
+          )}
           <ul className="space-y-1">
             {recipe.ingredients?.map((ing) => (
               <li key={ing.id}>
@@ -228,13 +231,7 @@ function RecipeDetail({ recipe, onClose, onAddToShoppingList, onCook, onDelete, 
                   type="button"
                   onClick={() => setFixing(ing)}
                   title={ing.raw_text || 'Fix ingredient'}
-                  className={`w-full text-left text-sm px-3 py-2 rounded-lg ${
-                    ing.status === 'green'
-                      ? 'bg-brand-orange text-white'
-                      : ing.status === 'yellow'
-                        ? 'bg-amber-900/40 text-amber-300'
-                        : 'bg-red-900/40 text-red-300'
-                  }`}
+                  className={`w-full text-left text-sm px-3 py-2 rounded-lg ${ingredientRowClass(ing.status)}`}
                 >
                   <span className="font-medium">{ing.product_name}</span>
                   {ing.amount_needed > 0 ? (
@@ -267,7 +264,7 @@ function RecipeDetail({ recipe, onClose, onAddToShoppingList, onCook, onDelete, 
             </h3>
             <ol className="list-decimal pl-5 space-y-3 text-gray-300 text-sm">
               {recipe.instructions.map((step, i) => (
-                <li key={i} className="leading-relaxed pl-1" dangerouslySetInnerHTML={{ __html: step }} />
+                <li key={i} className="leading-relaxed pl-1">{step}</li>
               ))}
             </ol>
           </div>

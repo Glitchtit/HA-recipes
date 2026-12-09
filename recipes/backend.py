@@ -6,6 +6,7 @@ missing-product discovery via the scraper addon, and recipe CRUD.
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 import os
@@ -360,21 +361,44 @@ def _storage() -> requests.Session:
     return _storage_session
 
 
+STORAGE_TIMEOUT = 30  # seconds; a stalled Storage call must not hold _op_lock forever
+
+
+def _raise_for_storage(r: requests.Response) -> None:
+    """On an error status, raise with Storage's own reason (its JSON `detail`
+    or `error`), falling back to the HTTP status line."""
+    if r.status_code < 400:
+        return
+    reason = ""
+    try:
+        body = r.json()
+    except ValueError:
+        body = None
+    if isinstance(body, dict):
+        reason = body.get("detail") or body.get("error") or ""
+        if not isinstance(reason, str):
+            reason = json.dumps(reason, ensure_ascii=False)
+    raise RuntimeError(f"Storage: {reason}" if reason else f"Storage: HTTP {r.status_code} {r.reason}")
+
+
 def _api_get(path: str, **kwargs) -> Any:
+    kwargs.setdefault("timeout", STORAGE_TIMEOUT)
     r = _storage().get(f"{STORAGE_URL}/api/{path}", **kwargs)
-    r.raise_for_status()
+    _raise_for_storage(r)
     return r.json()
 
 
 def _api_post(path: str, data: dict | None = None, **kwargs) -> Any:
+    kwargs.setdefault("timeout", STORAGE_TIMEOUT)
     r = _storage().post(f"{STORAGE_URL}/api/{path}", json=data, **kwargs)
-    r.raise_for_status()
+    _raise_for_storage(r)
     return r.json() if r.content else {}
 
 
 def _api_put(path: str, data: dict | None = None, **kwargs) -> Any:
+    kwargs.setdefault("timeout", STORAGE_TIMEOUT)
     r = _storage().put(f"{STORAGE_URL}/api/{path}", json=data, **kwargs)
-    r.raise_for_status()
+    _raise_for_storage(r)
     return r.json() if r.content else {}
 
 
@@ -383,14 +407,15 @@ def _api_put_raw(path: str, data: bytes, content_type: str = "application/octet-
         f"{STORAGE_URL}/api/{path}",
         data=data,
         headers={"Content-Type": content_type},
+        timeout=STORAGE_TIMEOUT,
     )
-    r.raise_for_status()
+    _raise_for_storage(r)
     return r.json() if r.content else {}
 
 
 def _api_delete(path: str) -> None:
-    r = _storage().delete(f"{STORAGE_URL}/api/{path}")
-    r.raise_for_status()
+    r = _storage().delete(f"{STORAGE_URL}/api/{path}", timeout=STORAGE_TIMEOUT)
+    _raise_for_storage(r)
 
 
 # ---------------------------------------------------------------------------
@@ -956,6 +981,7 @@ def _get_recipe_detail(recipe_id: int) -> dict:
     recipe = _api_get(f"recipes/{recipe_id}")
 
     by_ingredient: dict[int, dict] = {}
+    availability_error = False
     try:
         avail = _api_get(f"recipes/{recipe_id}/availability")
         by_ingredient = {
@@ -963,6 +989,8 @@ def _get_recipe_detail(recipe_id: int) -> dict:
         }
     except Exception as exc:
         log.warning("Availability fetch failed for recipe %d: %s", recipe_id, exc)
+        # Unknown, not missing: red would send someone to buy what is at home.
+        availability_error = True
 
     ingredients = []
     for pos in recipe.get("ingredients", []):
@@ -978,7 +1006,7 @@ def _get_recipe_detail(recipe_id: int) -> dict:
             "unit_abbrev": pos.get("unit_abbreviation", ""),
             "note": pos.get("note", ""),
             "specificity": pos.get("specificity", "loose"),
-            "status": a.get("status", "red"),
+            "status": "unknown" if availability_error else a.get("status", "red"),
             "available": a.get("available"),
             "approx": bool(a.get("approx")),
             "substitute": bool(a.get("substitute")),
@@ -996,7 +1024,11 @@ def _get_recipe_detail(recipe_id: int) -> dict:
         if line.startswith("Source: "):
             if not source_url:
                 source_url = line[8:].strip()
-        elif line:
+            continue
+        # Steps are scraped page text and the panel shows them as plain
+        # text; old recipes stored them with HTML tags (<p>, <li>).
+        line = html.unescape(re.sub(r"<[^>]+>", "", line)).strip()
+        if line:
             instructions.append(line)
 
     return {
@@ -1007,6 +1039,7 @@ def _get_recipe_detail(recipe_id: int) -> dict:
         "source_url": source_url,
         "ingredients": ingredients,
         "instructions": instructions,
+        "availability_error": availability_error,
     }
 
 
