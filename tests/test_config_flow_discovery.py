@@ -19,6 +19,23 @@ def _stub(name, **attrs):
     return mod
 
 
+class _Addons:
+    """Supervisor with the add-on installed from the HA-apps store."""
+
+    async def list(self):
+        return [
+            types.SimpleNamespace(slug="0a9ed235_ha_storage", name="Storage"),
+            types.SimpleNamespace(slug="0a9ed235_recipes", name="Recipe"),
+        ]
+
+    async def addon_info(self, slug):
+        assert slug == "0a9ed235_recipes"
+        return types.SimpleNamespace(hostname="0a9ed235-recipes", ip_address=None)
+
+
+_SUPERVISOR = types.SimpleNamespace(addons=_Addons())
+
+
 class _ConfigFlow:
     def __init_subclass__(cls, **kwargs):
         pass
@@ -27,6 +44,11 @@ class _ConfigFlow:
 _stub("homeassistant")
 _stub("homeassistant.util")
 _stub("homeassistant.util.ssl", get_default_context=lambda: None)
+_stub("homeassistant.components")
+_stub("homeassistant.components.hassio", get_supervisor_client=lambda hass: _SUPERVISOR)
+_stub("homeassistant.core", HomeAssistant=object)
+_stub("homeassistant.helpers")
+_stub("homeassistant.helpers.hassio", is_hassio=lambda hass: True)
 _stub("homeassistant.config_entries", ConfigFlow=_ConfigFlow)
 _stub("homeassistant.data_entry_flow", FlowResult=dict)
 _stub("voluptuous", Schema=lambda *a, **k: None, Required=lambda *a, **k: None)
@@ -49,8 +71,8 @@ discovery = _load("discovery")
 config_flow = _load("config_flow")
 
 
-class _Supervisor:
-    """Supervisor with the add-on installed from the HA-apps store."""
+class _Recipes:
+    """The add-on's own health endpoint (probed over plain HTTP)."""
 
     def __init__(self, *args, **kwargs):
         pass
@@ -61,24 +83,16 @@ class _Supervisor:
     async def __aexit__(self, *exc):
         return False
 
-    async def get(self, url, headers=None):
+    async def get(self, url):
         request = httpx.Request("GET", url)
-        if url == "http://supervisor/addons":
-            return httpx.Response(200, request=request, json={"data": {"addons": [
-                {"slug": "0a9ed235_ha_storage", "name": "Storage"},
-                {"slug": "0a9ed235_recipes", "name": "Recipe"},
-            ]}})
-        if url == "http://supervisor/addons/0a9ed235_recipes/info":
-            return httpx.Response(200, request=request, json={"data": {"hostname": "0a9ed235-recipes"}})
         if url == "http://0a9ed235-recipes:8100/api/config":
             return httpx.Response(200, request=request, json={})
         return httpx.Response(404, request=request)
 
 
 def test_form_discovers_prefixed_slug(monkeypatch):
-    monkeypatch.setenv("SUPERVISOR_TOKEN", "t")
-    monkeypatch.setattr(discovery.httpx, "AsyncClient", _Supervisor)
-    assert asyncio.run(config_flow._discover_addon_url()) == "http://0a9ed235-recipes:8100"
+    monkeypatch.setattr(discovery.httpx, "AsyncClient", _Recipes)
+    assert asyncio.run(config_flow._discover_addon_url(object())) == "http://0a9ed235-recipes:8100"
 
 
 def test_default_url_is_store_hostname():

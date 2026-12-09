@@ -6,6 +6,7 @@ import logging
 import httpx
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResult
 from homeassistant.util.ssl import get_default_context
 
@@ -21,10 +22,11 @@ from .discovery import discover_addon_url
 _LOGGER = logging.getLogger(__name__)
 
 
-async def _discover_addon_url() -> str | None:
+async def _discover_addon_url(hass: HomeAssistant) -> str | None:
     # Same lookup as at runtime (__init__.py): list the add-ons and match the
     # slug, which carries the repository prefix (e.g. "0a9ed235_recipes").
     return await discover_addon_url(
+        hass,
         slug_patterns=[ADDON_SLUG_RECIPES_PATTERN],
         port=RECIPES_PORT,
         health_path="/api/config",
@@ -47,7 +49,7 @@ class RecipesConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_user(self, user_input=None) -> FlowResult:
         errors: dict[str, str] = {}
-        discovered = await _discover_addon_url()
+        discovered = await _discover_addon_url(self.hass)
 
         if user_input is not None:
             addon_url = user_input[CONF_ADDON_URL].rstrip("/")

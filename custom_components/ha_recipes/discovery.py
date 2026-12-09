@@ -1,40 +1,21 @@
-"""Discover sibling add-on URLs via the Supervisor API."""
+"""Discover sibling add-on URLs via the Supervisor."""
 from __future__ import annotations
 
 import logging
-import os
 import re
 from typing import Iterable
 
 import httpx
+from homeassistant.components.hassio import get_supervisor_client
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.hassio import is_hassio
 from homeassistant.util.ssl import get_default_context
 
 logger = logging.getLogger(__name__)
 
-SUPERVISOR_BASE = "http://supervisor"
-
-
-async def _list_addons(token: str) -> list[dict]:
-    async with httpx.AsyncClient(verify=get_default_context(), timeout=5) as client:
-        r = await client.get(
-            f"{SUPERVISOR_BASE}/addons",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-        r.raise_for_status()
-        return (r.json().get("data") or {}).get("addons", []) or []
-
-
-async def _addon_info(token: str, slug: str) -> dict:
-    async with httpx.AsyncClient(verify=get_default_context(), timeout=5) as client:
-        r = await client.get(
-            f"{SUPERVISOR_BASE}/addons/{slug}/info",
-            headers={"Authorization": f"Bearer {token}"},
-        )
-        r.raise_for_status()
-        return r.json().get("data") or {}
-
 
 async def discover_addon_url(
+    hass: HomeAssistant,
     *,
     slug_patterns: Iterable[str],
     port: int,
@@ -44,33 +25,33 @@ async def discover_addon_url(
 
     Returns `http://<hostname>:<port>` if found, else None.
     """
-    token = os.environ.get("SUPERVISOR_TOKEN", "")
-    if not token:
-        logger.debug("No SUPERVISOR_TOKEN; skipping discovery")
+    if not is_hassio(hass):
+        logger.debug("Not a Supervisor install; skipping discovery")
         return None
+    # HA's own Supervisor client: calling http://supervisor with SUPERVISOR_TOKEN
+    # from Core is deprecated and stops working in HA 2027.6.
     try:
-        addons = await _list_addons(token)
+        client = get_supervisor_client(hass)
+        addons = await client.addons.list()
     except Exception as exc:  # noqa: BLE001
         logger.debug("List add-ons failed: %s", exc)
         return None
 
     patterns = [re.compile(p, re.IGNORECASE) for p in slug_patterns]
     for addon in addons:
-        slug = addon.get("slug") or ""
-        name = addon.get("name") or ""
-        if any(p.search(slug) or p.search(name) for p in patterns):
+        if any(p.search(addon.slug) or p.search(addon.name) for p in patterns):
             try:
-                info = await _addon_info(token, slug)
+                info = await client.addons.addon_info(addon.slug)
             except Exception:  # noqa: BLE001
                 continue
-            host = info.get("hostname") or info.get("ip_address")
+            host = info.hostname or (str(info.ip_address) if info.ip_address else None)
             if not host:
                 continue
             url = f"http://{host}:{port}"
             # Verify with a quick health probe, but don't fail discovery if 404
             try:
-                async with httpx.AsyncClient(verify=get_default_context(), timeout=3) as client:
-                    r = await client.get(f"{url}{health_path}")
+                async with httpx.AsyncClient(verify=get_default_context(), timeout=3) as http:
+                    r = await http.get(f"{url}{health_path}")
                     if r.status_code < 500:
                         return url
             except Exception:  # noqa: BLE001

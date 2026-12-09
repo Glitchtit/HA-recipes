@@ -58,6 +58,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # back to the configured URL.
     recipes_url = (
         await discover_addon_url(
+            hass,
             slug_patterns=[ADDON_SLUG_RECIPES_PATTERN],
             port=RECIPES_PORT,
             health_path="/api/config",
@@ -65,6 +66,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         or addon_url
     )
     storage_url = await discover_addon_url(
+        hass,
         slug_patterns=[ADDON_SLUG_STORAGE_PATTERN], port=STORAGE_PORT
     )
 
@@ -79,6 +81,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         if clients[kind] is None:
             if kind == "recipes":
                 url = await discover_addon_url(
+                    hass,
                     slug_patterns=[ADDON_SLUG_RECIPES_PATTERN],
                     port=RECIPES_PORT,
                     health_path="/api/config",
@@ -86,6 +89,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 clients[kind] = RecipesClient(url) if url else None
             else:
                 url = await discover_addon_url(
+                    hass,
                     slug_patterns=[ADDON_SLUG_STORAGE_PATTERN], port=STORAGE_PORT
                 )
                 clients[kind] = StorageClient(url) if url else None

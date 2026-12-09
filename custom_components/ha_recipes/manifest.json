@@ -1,11 +1,12 @@
 {
   "domain": "ha_recipes",
   "name": "Recipes",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "documentation": "https://github.com/Glitchtit/HA-recipes",
   "issue_tracker": "https://github.com/Glitchtit/HA-recipes/issues",
   "codeowners": ["@Glitchtit"],
   "requirements": ["httpx>=0.28.0"],
+  "after_dependencies": ["hassio"],
   "dependencies": ["http"],
   "iot_class": "local_polling",
   "config_flow": true
