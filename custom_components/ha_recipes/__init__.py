@@ -31,7 +31,7 @@ from .const import (
     STORAGE_PORT,
 )
 from .discovery import discover_addon_url
-from .helpers import filter_recipes_by_query, run_scrape, run_suggest
+from .helpers import error_reason, filter_recipes_by_query, run_scrape, run_suggest
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -100,7 +100,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         try:
             all_recipes = await recipes.list_recipes()
         except Exception as exc:  # noqa: BLE001
-            raise HomeAssistantError(f"Failed to list recipes: {exc}") from exc
+            raise HomeAssistantError(f"Failed to list recipes: {error_reason(exc)}") from exc
         matched = filter_recipes_by_query(all_recipes, call.data["query"])
         return {"count": len(matched), "recipes": matched}
 
@@ -113,7 +113,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         try:
             return await run_scrape(recipes, call.data["url"])
         except Exception as exc:  # noqa: BLE001
-            raise HomeAssistantError(f"Scrape failed: {exc}") from exc
+            raise HomeAssistantError(f"Scrape failed: {error_reason(exc)}") from exc
 
     async def _suggest_service(call: ServiceCall) -> dict:
         storage = await _client("storage")
@@ -128,7 +128,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 days=call.data.get("days"),
             )
         except Exception as exc:  # noqa: BLE001
-            raise HomeAssistantError(f"Failed to suggest recipes: {exc}") from exc
+            raise HomeAssistantError(f"Failed to suggest recipes: {error_reason(exc)}") from exc
 
     if not hass.services.has_service(DOMAIN, SERVICE_SEARCH):
         hass.services.async_register(

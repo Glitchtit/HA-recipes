@@ -70,7 +70,7 @@ The integration adds no entities. It registers three actions:
 | Action | What it does |
 |--------|--------------|
 | `ha_recipes.search` | Find saved recipes by name |
-| `ha_recipes.scrape_url` | Import a recipe from a URL (takes up to a minute) |
+| `ha_recipes.scrape_url` | Import a recipe from a URL (can take several minutes; gives up after 10) |
 | `ha_recipes.suggest_from_stock` | Recipes you can cook from what is in stock, ones using soon-expiring food first |
 
 All three return a response, so use them with `response_variable` in scripts.

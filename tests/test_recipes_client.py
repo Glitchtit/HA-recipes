@@ -1,4 +1,4 @@
-"""RecipesClient.scrape: waits as long as the add-on and passes on its error."""
+"""RecipesClient: scrape waits as long as the add-on; every call passes on its error."""
 import asyncio
 import importlib.util
 import pathlib
@@ -44,6 +44,10 @@ class _Client:
         _Client.response.request = httpx.Request("POST", url)
         return _Client.response
 
+    async def get(self, url):
+        _Client.response.request = httpx.Request("GET", url)
+        return _Client.response
+
 
 @pytest.fixture
 def client(monkeypatch):
@@ -78,3 +82,21 @@ def test_scrape_waits_as_long_as_the_addon(client):
     _Client.response = httpx.Response(200, json={"success": True, "id": 7, "name": "Soup"})
     assert asyncio.run(client.scrape("https://example.com/r")) == {"id": 7, "name": "Soup"}
     assert _Client.kwargs["timeout"] == 600
+
+
+def test_list_recipes_raises_backend_error_text(client):
+    _Client.response = httpx.Response(500, json={"success": False, "error": "Storage down"})
+    with pytest.raises(RuntimeError, match="^Storage down$"):
+        asyncio.run(client.list_recipes())
+
+
+def test_recipe_detail_raises_backend_error_text(client):
+    _Client.response = httpx.Response(500, json={"success": False, "error": "Storage down"})
+    with pytest.raises(RuntimeError, match="^Storage down$"):
+        asyncio.run(client.recipe_detail(3))
+
+
+def test_list_recipes_non_json_error_still_raises_http_error(client):
+    _Client.response = httpx.Response(502, text="<html>Bad Gateway</html>")
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(client.list_recipes())

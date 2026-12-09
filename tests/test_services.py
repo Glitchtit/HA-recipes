@@ -94,3 +94,17 @@ def test_run_suggest_expiring_only_keeps_recipes_using_expiring_stock():
 def test_run_suggest_needs_storage():
     with pytest.raises(RuntimeError, match="HA-storage"):
         asyncio.run(helpers.run_suggest(None))
+
+
+def test_error_reason_for_a_timeout_is_not_empty():
+    import httpx
+
+    exc = httpx.ReadTimeout("")
+    assert str(exc) == ""
+    assert f"Failed to list recipes: {helpers.error_reason(exc)}" == "Failed to list recipes: timed out"
+    assert helpers.error_reason(httpx.ConnectTimeout("")) == "timed out"
+
+
+def test_error_reason_keeps_the_text_or_names_the_error():
+    assert helpers.error_reason(RuntimeError("Storage down")) == "Storage down"
+    assert helpers.error_reason(ValueError()) == "ValueError"

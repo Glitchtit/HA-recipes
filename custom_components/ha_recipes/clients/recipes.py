@@ -27,6 +27,19 @@ def _unwrap(data: dict[str, Any], key: str | None = None) -> Any:
     return data
 
 
+def _raise_for_error(r: httpx.Response) -> None:
+    """Raise the backend's own {"error": ...} text for an error status, else
+    the plain HTTP error (non-JSON bodies such as an nginx 502 page)."""
+    if r.is_error:
+        try:
+            error = r.json().get("error")
+        except Exception:
+            error = None
+        if error:
+            raise RuntimeError(error)
+    r.raise_for_status()
+
+
 class RecipesClient:
     def __init__(self, base_url: str) -> None:
         self.base_url = base_url.rstrip("/")
@@ -34,7 +47,7 @@ class RecipesClient:
     async def list_recipes(self) -> list[dict[str, Any]]:
         async with httpx.AsyncClient(verify=get_default_context(), timeout=15) as client:
             r = await client.get(f"{self.base_url}/api/recipes")
-            r.raise_for_status()
+            _raise_for_error(r)
             payload = _unwrap(r.json(), "recipes")
         return payload or []
 
@@ -43,7 +56,7 @@ class RecipesClient:
             r = await client.get(f"{self.base_url}/api/recipe/{int(recipe_id)}")
             if r.status_code == 404:
                 raise FileNotFoundError(f"Recipe {recipe_id} not found")
-            r.raise_for_status()
+            _raise_for_error(r)
             return _unwrap(r.json(), "recipe") or {}
 
     async def scrape(self, url: str) -> dict[str, Any]:
@@ -57,14 +70,7 @@ class RecipesClient:
             r = await client.post(
                 f"{self.base_url}/api/recipe/scrape", json={"url": url}
             )
-            if r.is_error:
-                try:
-                    error = r.json().get("error")
-                except Exception:
-                    error = None
-                if error:
-                    raise RuntimeError(error)
-            r.raise_for_status()
+            _raise_for_error(r)
             data = _unwrap(r.json())
         out = dict(data)
         out.pop("success", None)
