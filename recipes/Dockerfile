@@ -6,6 +6,8 @@ WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci
 COPY frontend/ .
+# vite.config.js reads ../CHANGELOG.md (= /CHANGELOG.md from /app) for the What's new popup
+COPY CHANGELOG.md /CHANGELOG.md
 RUN npm run build
 
 # ── Stage 2: Runtime image ──────────────────────────────────────────────────

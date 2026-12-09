@@ -23,7 +23,8 @@ function loadChangelogEntries() {
     if (current) entries.push(current);
     return entries.map((e) => ({ version: e.version, body: e.body.join('\n').trim() }));
   } catch (e) {
-    return [];
+    // Fail the build: an empty changelog silently hides the What's new popup.
+    throw new Error(`Cannot read ../CHANGELOG.md for What's new: ${e.message}`);
   }
 }
 
