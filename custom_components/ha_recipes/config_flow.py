@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-import os
 
 import httpx
 import voluptuous as vol
@@ -17,28 +16,19 @@ from .const import (
     DOMAIN,
     RECIPES_PORT,
 )
+from .discovery import discover_addon_url
 
 _LOGGER = logging.getLogger(__name__)
 
 
 async def _discover_addon_url() -> str | None:
-    token = os.environ.get("SUPERVISOR_TOKEN", "")
-    if not token:
-        return None
-    try:
-        async with httpx.AsyncClient(verify=get_default_context(), timeout=5) as client:
-            r = await client.get(
-                f"http://supervisor/addons/{ADDON_SLUG_RECIPES_PATTERN}/info",
-                headers={"Authorization": f"Bearer {token}"},
-            )
-            if r.status_code == 200:
-                data = r.json().get("data") or {}
-                host = data.get("hostname") or data.get("ip_address")
-                if host:
-                    return f"http://{host}:{RECIPES_PORT}"
-    except Exception as exc:  # noqa: BLE001
-        _LOGGER.debug("Supervisor add-on discovery failed: %s", exc)
-    return None
+    # Same lookup as at runtime (__init__.py): list the add-ons and match the
+    # slug, which carries the repository prefix (e.g. "0a9ed235_recipes").
+    return await discover_addon_url(
+        slug_patterns=[ADDON_SLUG_RECIPES_PATTERN],
+        port=RECIPES_PORT,
+        health_path="/api/config",
+    )
 
 
 async def _test_connection(url: str) -> bool:

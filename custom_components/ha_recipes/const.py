@@ -15,10 +15,11 @@ ADDON_SLUG_STORAGE_PATTERN = "ha.storage"
 RECIPES_PORT = 8100
 STORAGE_PORT = 8099
 
-# Sensible default — Supervisor exposes add-ons by slug-as-hostname. The
-# HA-recipes add-on slug is "recipes"; its sibling-accessible backend port is
-# 8100 (the ingress port 8099 is nginx, the raw backend is on 8100).
-DEFAULT_ADDON_URL = "http://core-recipes:8100"
+# Fallback when discovery finds nothing. Supervisor names an add-on's host
+# after its slug with "_" as "-"; installed from the HA-apps store the slug is
+# "0a9ed235_recipes", so the host is "0a9ed235-recipes". Its sibling-accessible
+# backend port is 8100 (the ingress port 8099 is nginx, the raw backend is on 8100).
+DEFAULT_ADDON_URL = "http://0a9ed235-recipes:8100"
 
 # Service names
 SERVICE_SEARCH = "search"
