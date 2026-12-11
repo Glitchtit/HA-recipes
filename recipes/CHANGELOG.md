@@ -1,3 +1,8 @@
+## 2.10.6
+
+- A re-import that finishes after you opened another recipe no longer jumps back to the re-imported one: it refreshes only if that recipe is still open, and "Updating" shows only on the recipe being re-imported
+- An import no longer reports failure when only the picture could not be linked. The recipe was already saved, so tapping Import again saved a second copy; now it counts as imported, without the picture, and the add-on log says why
+
 ## 2.10.5
 
 - Security: recipe steps imported from a web page are shown as plain text. Before, HTML in a step was put into the page as it was and could run code inside Home Assistant
