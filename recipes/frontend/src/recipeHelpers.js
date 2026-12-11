@@ -113,6 +113,12 @@ export function shouldTeachAlias(word, conceptName) {
   return Boolean(word) && word.toLocaleLowerCase('fi') !== String(conceptName || '').toLocaleLowerCase('fi');
 }
 
+// True when a finished re-import should reload the recipe, i.e. the re-imported
+// one is still the open one.
+export function shouldRefreshAfterReimport(reimportedId, openId) {
+  return openId != null && openId === reimportedId;
+}
+
 // Toast text for import lines Storage could not bind.
 export function skippedText(skipped) {
   if (!skipped?.length) return '';

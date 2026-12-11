@@ -1,8 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import WhatsNewModal from './components/WhatsNewModal';
 import IngredientFixSheet from './IngredientFixSheet';
-import { formatQty, haveText, ingredientRowClass, recipeBadge, servingsText, skippedText, sortRecipes, substituteText } from './recipeHelpers';
+import { formatQty, haveText, ingredientRowClass, recipeBadge, servingsText, shouldRefreshAfterReimport, skippedText, sortRecipes, substituteText } from './recipeHelpers';
 
 // ---------------------------------------------------------------------------
 // Ingress-path awareness
@@ -723,7 +723,7 @@ export default function App() {
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [scraping, setScraping] = useState(false);
-  const [reimporting, setReimporting] = useState(false);
+  const [reimportingId, setReimportingId] = useState(null);
   const [url, setUrl] = useState('');
   const [toasts, setToasts] = useState([]);
 
@@ -744,6 +744,13 @@ export default function App() {
   const [selectedRecipeId, setSelectedRecipeId] = useState(null);
   const [recipeDetail, setRecipeDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  // The open recipe id, readable from a callback that must not restart when it
+  // changes (re-import checks it minutes later).
+  const openRecipeIdRef = useRef(null);
+
+  useEffect(() => {
+    openRecipeIdRef.current = selectedRecipeId;
+  }, [selectedRecipeId]);
 
   // Connection status
   const [disconnected, setDisconnected] = useState(false);
@@ -995,15 +1002,21 @@ export default function App() {
 
   // ── Re-import ingredients from the source page ───────────────────
   const handleReimport = useCallback(async () => {
-    if (!recipeDetail || reimporting) return;
-    setReimporting(true);
+    if (!recipeDetail) return;
+    if (reimportingId != null) {
+      if (reimportingId === recipeDetail.id) return;
+      addToast('Another recipe is still updating', 'info');
+      return;
+    }
+    const id = recipeDetail.id;
+    setReimportingId(id);
     try {
-      const { data } = await axios.post(`${API_BACKEND}/recipe/${recipeDetail.id}/reimport`);
+      const { data } = await axios.post(`${API_BACKEND}/recipe/${id}/reimport`);
       if (data.success) {
         const review = data.needs_review ? `, ${data.needs_review} to check` : '';
         addToast(`Ingredients updated from source (${data.ingredients} ingredient${data.ingredients !== 1 ? 's' : ''}${review})`, 'success');
         if (data.skipped?.length) addToast(skippedText(data.skipped), 'info');
-        openRecipe(recipeDetail.id);
+        if (shouldRefreshAfterReimport(id, openRecipeIdRef.current)) refreshRecipe(id);
         loadRecipes();
       } else {
         addToast(data.error || 'Could not update from source', 'error');
@@ -1011,9 +1024,9 @@ export default function App() {
     } catch (err) {
       addToast(err?.response?.data?.error || 'Could not update from source', 'error');
     } finally {
-      setReimporting(false);
+      setReimportingId(null);
     }
-  }, [recipeDetail, reimporting, addToast, openRecipe, loadRecipes]);
+  }, [recipeDetail, reimportingId, addToast, refreshRecipe, loadRecipes]);
 
   // ── Bundles (Sets) ────────────────────────────────────────────────
   const loadBundles = useCallback(async () => {
@@ -1295,7 +1308,7 @@ export default function App() {
           onCook={handleCookClick}
           onDelete={handleDeleteClick}
           onReimport={handleReimport}
-          reimporting={reimporting}
+          reimporting={reimportingId === recipeDetail.id}
           onToast={addToast}
           onFixed={() => { refreshRecipe(recipeDetail.id); loadRecipes(); }}
         />

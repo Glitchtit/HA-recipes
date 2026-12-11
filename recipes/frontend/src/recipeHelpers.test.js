@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   fixPayload, formatQty, genericWord, haveText, ingredientRowClass, initialBinding, parseAmount, recipeBadge,
-  searchConcepts, servingsText, shouldTeachAlias, skippedText, sortRecipes, substituteText,
+  searchConcepts, servingsText, shouldRefreshAfterReimport, shouldTeachAlias, skippedText, sortRecipes,
+  substituteText,
 } from './recipeHelpers.js';
 
 test('quantities use a decimal comma like Storage', () => {
@@ -119,6 +120,13 @@ test('skipped import lines are named, three at most', () => {
   assert.equal(skippedText(['1 st ???']), 'Skipped 1 line that was not recognized: "1 st ???"');
   assert.equal(skippedText(['a', 'b', 'c', 'd']),
     'Skipped 4 lines that were not recognized: "a", "b", "c" and 1 more');
+});
+
+test('a finished re-import reloads only its own recipe, while it is still open', () => {
+  assert.equal(shouldRefreshAfterReimport(7, 7), true);
+  assert.equal(shouldRefreshAfterReimport(7, 8), false);
+  assert.equal(shouldRefreshAfterReimport(7, null), false);
+  assert.equal(shouldRefreshAfterReimport(7, undefined), false);
 });
 
 test('ingredient rows: unknown stock is grey, not red like missing', () => {
