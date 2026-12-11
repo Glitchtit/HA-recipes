@@ -951,8 +951,13 @@ def _create_recipe(recipe_data: dict, resolved: list[dict]) -> dict:
     if recipe_data.get("image_url"):
         filename = _upload_recipe_image(recipe_id, recipe_data["image_url"])
         if filename:
-            _api_put(f"recipes/{recipe_id}", {"picture_filename": filename})
-            log.debug("Uploaded recipe image: %s", filename)
+            try:
+                _api_put(f"recipes/{recipe_id}", {"picture_filename": filename})
+                log.debug("Uploaded recipe image: %s", filename)
+            except Exception as exc:
+                # The recipe is saved already; a lost picture link must not make
+                # the import look failed, or a retry saves a second copy.
+                log.warning("Could not set picture on recipe %d: %s", recipe_id, exc)
 
     return {"recipe_id": recipe_id, "name": recipe_data["name"], "skipped": skipped}
 
