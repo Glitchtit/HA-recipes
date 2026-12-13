@@ -60,9 +60,10 @@ class RecipesClient:
             return _unwrap(r.json(), "recipe") or {}
 
     async def scrape(self, url: str) -> dict[str, Any]:
-        """POST a web URL to the scrape pipeline. Returns the parsed recipe
-        plus Storage match info. Backend strips the envelope's "success" key
-        and merges the rest, so we return the whole dict minus "success"."""
+        """POST a web URL to the scrape pipeline. Returns the new recipe's
+        recipe_id and name, and the ingredient lines it skipped. Backend
+        strips the envelope's "success" key and merges the rest, so we
+        return the whole dict minus "success"."""
         # The backend's own steps (AI extraction, Storage resolve) can take
         # several minutes and the add-on's nginx allows 600 s. Giving up
         # earlier reports a failure while the backend still saves the recipe.

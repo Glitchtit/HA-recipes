@@ -13,6 +13,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
@@ -802,6 +803,46 @@ def _scrape_recipe(url: str) -> dict:
 # ---------------------------------------------------------------------------
 # Ingredient resolution (Storage owns matching, concepts and units)
 # ---------------------------------------------------------------------------
+_FRACTION_CHARS = "¼½¾⅐⅑⅒⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞"
+_AMOUNT_PATTERNS = (
+    re.compile(r"(?P<whole>\d+(?:\.\d+)?)"),
+    re.compile(r"(?:(?P<whole>\d+)\s+)?(?P<num>\d+)\s*/\s*(?P<den>\d+)"),
+    re.compile(rf"(?P<whole>\d+)?\s*(?P<frac>[{_FRACTION_CHARS}])"),
+)
+
+
+def _amount_number(value: Any) -> float | int | None:
+    """An amount Storage accepts (a number or None) from what the AI wrote.
+
+    The summary keeps amounts as written, so the AI sometimes returns text:
+    "1,5" and "1.5", "½" and "1½", "1 1/2" and "1/2", or a range "2-3", which
+    counts as its first number. Anything else becomes None (the line is still
+    imported, without an amount) instead of failing the whole batch."""
+    if isinstance(value, bool):
+        return None
+    if value is None or isinstance(value, (int, float)):
+        return value
+    text = str(value).strip().replace(",", ".")
+    if not text:
+        return None
+    text = re.split(r"\s*[-–—]\s*", text, maxsplit=1)[0]
+    for pattern in _AMOUNT_PATTERNS:
+        m = pattern.fullmatch(text)
+        if not m:
+            continue
+        parts = m.groupdict()
+        number = float(parts.get("whole") or 0)
+        if parts.get("frac"):
+            number += unicodedata.numeric(parts["frac"])
+        if parts.get("den"):
+            if int(parts["den"]) == 0:
+                break
+            number += int(parts["num"]) / int(parts["den"])
+        return number
+    log.warning("Ingredient amount %r is not a number; importing the line without an amount", value)
+    return None
+
+
 def _resolve_ingredients(ingredients: list[dict]) -> list[dict]:
     """Ask Storage which concept each parsed line is (POST ingredients/resolve).
 
@@ -818,7 +859,7 @@ def _resolve_ingredients(ingredients: list[dict]) -> list[dict]:
             "name": ing.get("name"),
             "specific": ing.get("specific"),
             "preferred": ing.get("preferred"),
-            "amount": ing.get("amount"),
+            "amount": _amount_number(ing.get("amount")),
             "unit_text": ing.get("unit"),
             "source_name": ing.get("source_name"),
         }
