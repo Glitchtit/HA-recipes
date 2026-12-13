@@ -1,7 +1,7 @@
 """HA Recipes — Python backend server.
 
 Handles recipe scraping via Gemini AI, product matching against Storage,
-missing-product discovery via the scraper addon, and recipe CRUD.
+and recipe CRUD.
 """
 
 from __future__ import annotations
