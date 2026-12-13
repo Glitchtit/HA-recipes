@@ -326,3 +326,27 @@ def test_splitting_a_combined_line_drops_the_preferred_variant():
         {"name": "suola ja pippuri", "specific": None, "preferred": "savusuola",
          "amount": None, "raw": "to taste suolaa ja pippuria", "source_name": None}])
     assert [i.get("preferred") for i in out] == [None, None]
+
+
+@pytest.mark.parametrize("written, sent", [
+    ("1,5", 1.5),
+    ("½", 0.5),
+    ("1 1/2", 1.5),
+    ("1/2", 0.5),
+    ("2-3", 2.0),
+    (250, 250),
+    (None, None),
+    ("some", None),
+])
+def test_resolve_sends_amount_as_number(monkeypatch, written, sent):
+    """An AI amount written as text must reach Storage as a number (or None):
+    Storage's amount is float | None and a string fails the whole batch."""
+    calls = []
+
+    def fake_post(path, data=None, **kw):
+        calls.append(data)
+        return {"items": [{"product_id": 1, "unit_id": 1, "amount": 1}]}
+
+    monkeypatch.setattr(backend, "_api_post", fake_post)
+    backend._resolve_ingredients([{"name": "maito", "amount": written, "unit": "dl", "raw": "maitoa"}])
+    assert calls[0]["items"][0]["amount"] == sent
