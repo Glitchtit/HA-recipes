@@ -1,3 +1,9 @@
+## 2.10.7
+
+- An ingredient amount the AI writes as text (1,5, ½, 2-3) no longer makes the whole import fail
+- Printing a recipe with a large photo no longer fails with status code 413
+- Integration 0.2.11: the action descriptions in Home Assistant's actions page and automation editor match what the actions do: recipe search matches names only (not ingredients), and importing from a URL returns the new recipe's id, name and skipped lines, and can take several minutes
+
 ## 2.10.6
 
 - A re-import that finishes after you opened another recipe no longer jumps back to the re-imported one: it refreshes only if that recipe is still open, and "Updating" shows only on the recipe being re-imported
