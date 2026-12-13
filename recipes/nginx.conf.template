@@ -11,6 +11,8 @@ http {
     default_type  application/octet-stream;
     sendfile      on;
     tcp_nopush    on;
+    # Print posts the recipe photo base64-encoded; same limit as HA-print.
+    client_max_body_size 20m;
 
     # ── Conditional access logging ────────────────────────────────────
     map $status $is_error {
