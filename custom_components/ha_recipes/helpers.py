@@ -32,7 +32,7 @@ def error_reason(exc: BaseException) -> str:
 
 
 async def run_scrape(recipes_client: Any, url: str) -> dict[str, Any]:
-    """Proxy a scrape request and return the parsed recipe + Storage matches.
+    """Proxy a scrape request and return the new recipe's id, name and skipped lines.
 
     `recipes_client` must expose an async `scrape(url) -> dict`.
     """

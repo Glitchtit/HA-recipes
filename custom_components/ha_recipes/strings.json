@@ -19,17 +19,17 @@
   "services": {
     "search": {
       "name": "Search recipes",
-      "description": "Search saved recipes by name or ingredient.",
+      "description": "Search saved recipes by name. Returns the matching recipes (id, name, servings).",
       "fields": {
         "query": {
           "name": "Query",
-          "description": "Text to match against saved recipe names."
+          "description": "Text to match against saved recipe names (case-insensitive)."
         }
       }
     },
     "scrape_url": {
       "name": "Import recipe from URL",
-      "description": "Import a recipe from a web URL and return the parsed recipe and Storage matches.",
+      "description": "Import a recipe from a web URL. Returns the new recipe's id and name, and any ingredient lines it could not read (skipped). Can take several minutes (gives up after 10).",
       "fields": {
         "url": {
           "name": "Recipe URL",
