@@ -63,7 +63,6 @@ Optional. Adds actions that automations, scripts and voice assistants can call.
 | `flaresolverr_url` | — | FlareSolverr address, e.g. `http://192.168.1.10:8191`, for Cloudflare-protected recipe sites |
 | `debug` | `false` | Verbose logging |
 | `storage_url` / `print_url` | auto-detected | Optional overrides for where the Storage and Print add-ons are reached. Leave empty to auto-detect. |
-| `scraper_url` | auto-detected | No longer used: Recipe stopped calling Scraper in 2.8.0. |
 
 ## 🏠 In Home Assistant
 

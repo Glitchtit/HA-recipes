@@ -10,14 +10,13 @@ The repo also ships a companion HACS integration, `ha_recipes` (`custom_componen
 
 Two s6-overlay services:
 
-1. **recipes** (nginx on port 8099) — auto-detects the Storage, Scraper and HA-print add-ons (unless their URLs are set in options), renders the nginx config, serves the React SPA and proxies API requests. A background monitor re-detects auto-detected services every 30 s and reloads nginx when a URL changes.
+1. **recipes** (nginx on port 8099) — auto-detects the Storage and HA-print add-ons (unless their URLs are set in options), renders the nginx config, serves the React SPA and proxies API requests. A background monitor re-detects auto-detected services every 30 s and reloads nginx when a URL changes.
 2. **recipe-backend** (Python on port 8100) — handles recipe scraping (summarize, then extract), hands every ingredient line to Storage for matching, and does Storage CRUD.
 
 Request flow: **HA Ingress → nginx (port 8099) → React SPA / API proxies**.
 
 nginx proxy routes:
 - `/api/storage/*` → Storage API (HA-Storage addon)
-- `/api/scraper/*` → Scraper addon (no longer used by the importer since 2.8.0)
 - `/api/backend/*` → Python backend (localhost:8100)
 - `/api/storage-files/*` → Storage file server (recipe images)
 - `/api/print/*` → HA-print add-on (port 8100), used by the 🖨 recipe print button
@@ -42,12 +41,11 @@ The Dockerfile is a **multi-stage build**: Node 20 builds the React frontend, th
 }
 ```
 
-`schema` additionally accepts `storage_url` (`url?`), `scraper_url` (`url?`) and `print_url` (`str?`); they have no default and are auto-detected when unset.
+`schema` additionally accepts `storage_url` (`url?`) and `print_url` (`str?`); they have no default and are auto-detected when unset.
 
 - `ai_provider` — `gemini` | `claude` | `ollama`. `/api/backend/config` reports `configured` only when Storage is set and the chosen provider has its key (or, for Ollama, its URL).
 - `gemini_api_key` / `gemini_model`, `claude_api_key` / `claude_model`, `ollama_url` / `ollama_model` — provider credentials and models. The backend reads these only from its own add-on options (exported as env vars by the s6 run script); nothing is fetched from Storage.
 - `storage_url` — optional HA-Storage URL; auto-detected via hostname / Supervisor API when unset.
-- `scraper_url` — optional Scraper addon URL for the `/api/scraper/*` proxy (the importer no longer uses it since 2.8.0).
 - `print_url` — optional HA-print URL for the `/api/print/*` proxy; auto-detected (port 8100) when unset.
 - `flaresolverr_url` — optional FlareSolverr URL (e.g. `http://host:8191`). Recipe pages that answer with a Cloudflare challenge (k-ruoka.fi) are re-fetched through it; without it those scrapes fail with an actionable error.
 - `debug` — verbose backend logging and full nginx request logging.
