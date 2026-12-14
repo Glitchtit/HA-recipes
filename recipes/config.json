@@ -1,6 +1,6 @@
 {
   "name": "Recipe",
-  "version": "2.10.7",
+  "version": "2.10.8",
   "slug": "recipes",
   "description": "AI-powered recipe scraper with smart shopping lists",
   "url": "https://github.com/Glitchtit/HA-recipes",
@@ -41,7 +41,6 @@
     "ollama_model": "str?",
     "claude_api_key": "str?",
     "claude_model": "str?",
-    "scraper_url": "url?",
     "print_url": "str?",
     "flaresolverr_url": "str?",
     "debug": "bool?"

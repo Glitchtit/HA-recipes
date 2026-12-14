@@ -1,3 +1,7 @@
+## 2.10.8
+
+- Removed the Scraper address option (`scraper_url`) and the Scraper proxy. Nothing has used them since 2.8.0, and the add-on no longer looks for a Scraper add-on every 30 seconds when none is installed. A saved `scraper_url` is ignored; nothing to change
+
 ## 2.10.7
 
 - An ingredient amount the AI writes as text (1,5, ½, 2-3) no longer makes the whole import fail
