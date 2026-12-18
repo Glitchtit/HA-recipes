@@ -20,11 +20,11 @@ http {
         default  0;
     }
 
-    map $request_uri $is_routine {
-        default                                                            0;
-        ~^/api/storage/(stock|products|locations)                          1;
-        ~^/api/backend/(config|recipes)(\?|$)                              1;
-        ~\.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)(\?|$)     1;
+    map "$request_method:$request_uri" $is_routine {
+        default                                                                  0;
+        ~^GET:/api/storage/(stock|products|locations)(\?|$)                      1;
+        ~^GET:/api/backend/(config|recipes)(\?|$)                                1;
+        ~^GET:[^?]*\.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)(\?|$)  1;
     }
 
     map "$is_routine:$is_error" $loggable {
