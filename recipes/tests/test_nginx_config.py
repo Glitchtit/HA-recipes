@@ -18,3 +18,28 @@ def test_nginx_body_limit_allows_print_with_photo():
     assert match is not None, "no client_max_body_size directive in nginx.conf.template"
     limit = int(match.group(1)) * _MULTIPLIERS[match.group(2)]
     assert limit >= 20 * 1024**2, f"client_max_body_size is {limit} bytes, below 20m"
+
+
+def _routine_map():
+    m = re.search(r"map\s+(\S+|\"[^\"]+\")\s+\$is_routine\s*\{([\s\S]*?)\}", _TEMPLATE.read_text())
+    assert m, "no $is_routine map"
+    key = m.group(1)
+    rules = [re.compile(r.group(1)) for r in re.finditer(r"^\s*~(\S+)\s+1;", m.group(2), re.M)]
+    return key, rules
+
+
+def _hidden(method: str, uri: str) -> bool:
+    key, rules = _routine_map()
+    value = f"{method}:{uri}" if "$request_method" in key else uri
+    return any(r.search(value) for r in rules)
+
+
+def test_nginx_logs_alias_write():
+    assert not _hidden("POST", "/api/storage/products/42/aliases"), \
+        "POST /api/storage/products/42/aliases is hidden as routine polling"
+
+
+def test_nginx_hides_get_polls():
+    assert _hidden("GET", "/api/backend/recipes")
+    assert _hidden("GET", "/api/storage/products")
+    assert _hidden("GET", "/assets/index-abc.js")
