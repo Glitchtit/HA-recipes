@@ -3,6 +3,11 @@ Storage resolves every ingredient line into a concept. The importer never
 matches, creates products or guesses units itself."""
 from __future__ import annotations
 
+import json
+import threading
+import urllib.error
+import urllib.request
+
 import pytest
 
 import backend  # noqa: E402 — conftest stubs SDKs before this import
@@ -350,3 +355,61 @@ def test_resolve_sends_amount_as_number(monkeypatch, written, sent):
     monkeypatch.setattr(backend, "_api_post", fake_post)
     backend._resolve_ingredients([{"name": "maito", "amount": written, "unit": "dl", "raw": "maitoa"}])
     assert calls[0]["items"][0]["amount"] == sent
+
+
+# ── The scrape route: pasted share text and bare www. addresses (WRE-935) ──
+
+@pytest.fixture
+def scrape_server(monkeypatch):
+    """Run the real /api/recipe/scrape route with a fake _handle_scrape that
+    records the url it receives. Yields (seen, port)."""
+    seen: list[str] = []
+    monkeypatch.setattr(
+        backend, "_handle_scrape",
+        lambda url: seen.append(url) or {"recipe_id": 1, "name": "x", "skipped": []})
+    server = backend._ThreadingHTTPServer(("127.0.0.1", 0), backend._Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield seen, server.server_address[1]
+    finally:
+        server.shutdown()
+
+
+def _post_json(port, payload):
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/api/recipe/scrape",
+                                 data=json.dumps(payload).encode(), method="POST",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return resp.status, json.loads(resp.read())
+    except urllib.error.HTTPError as err:
+        return err.code, json.loads(err.read())
+
+
+def test_scrape_route_pulls_the_link_out_of_share_text(scrape_server):
+    seen, port = scrape_server
+    status, body = _post_json(port, {
+        "url": "Kermainen kanapasta | K-Ruoka https://www.k-ruoka.fi/reseptit/kermainen-kanapasta"})
+    assert status == 200 and body["success"] is True
+    assert seen == ["https://www.k-ruoka.fi/reseptit/kermainen-kanapasta"]
+
+
+def test_scrape_route_adds_https_to_a_www_address(scrape_server):
+    seen, port = scrape_server
+    status, body = _post_json(port, {"url": "www.valio.fi/reseptit/lihapullat/"})
+    assert status == 200 and body["success"] is True
+    assert seen == ["https://www.valio.fi/reseptit/lihapullat/"]
+
+
+def test_scrape_route_rejects_text_without_a_link(scrape_server):
+    seen, port = scrape_server
+    status, body = _post_json(port, {"url": "lihapullat ja muusi"})
+    assert status == 400 and body["error"] == "Paste the recipe's web address"
+    assert seen == []
+
+
+def test_scrape_route_passes_a_plain_url_through(scrape_server):
+    seen, port = scrape_server
+    status, body = _post_json(port, {"url": "https://example.com/x"})
+    assert status == 200 and body["success"] is True
+    assert seen == ["https://example.com/x"]

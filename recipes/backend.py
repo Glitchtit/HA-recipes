@@ -1154,6 +1154,18 @@ def _validate_recipe(data: dict) -> dict:
     return data
 
 
+def _clean_url(text: str) -> str | None:
+    """Pull a usable link out of pasted text: the first http(s) link in it,
+    or the text itself when it is a bare www.-style address, else None."""
+    m = re.search(r"https?://\S+", text, re.IGNORECASE)
+    if m:
+        return m.group(0)
+    stripped = text.strip()
+    if re.match(r"^[\w-]+(\.[\w-]+)+(/\S*)?$", stripped):
+        return "https://" + stripped
+    return None
+
+
 def _handle_scrape(url: str) -> dict:
     """Full pipeline: scrape the page, check what was extracted, let Storage
     resolve every ingredient line into a concept, then save the recipe."""
@@ -1279,13 +1291,16 @@ class _Handler(BaseHTTPRequestHandler):
             url = (body or {}).get("url", "").strip()
             if not url:
                 return self._json({"success": False, "error": "URL is required"}, 400)
+            cleaned = _clean_url(url)
+            if cleaned is None:
+                return self._json({"success": False, "error": "Paste the recipe's web address"}, 400)
             if not _op_lock.acquire(blocking=False):
                 return self._json(
                     {"success": False, "error": "Another operation is in progress"},
                     409,
                 )
             try:
-                result = _handle_scrape(url)
+                result = _handle_scrape(cleaned)
                 return self._json({"success": True, **result})
             except BrokenPipeError:
                 log.info("Client disconnected before scrape response was sent")
