@@ -572,7 +572,8 @@ def _fix_countable_units(ingredients: list[dict]) -> list[dict]:
     """Post-processor: force unit=kpl for countable items when AI returns grams with small count.
 
     Prevents "2 kananmuna" being stored as "2 g kananmuna" which is nonsensical.
-    Only triggers when amount <= 50 (larger values are plausible weights).
+    Only a small whole number (1-6) is taken for a count: "20 g valkosipuli"
+    or "40 g porkkana" is a real weight and stays grams.
     Kilograms are left alone: "1 kg perunoita" is a real weight.
     A keyword counts only at the end of the name, where a Finnish compound
     puts its head word: "keltasipuli" is an onion, "paprikajauhe" a powder.
@@ -588,7 +589,7 @@ def _fix_countable_units(ingredients: list[dict]) -> list[dict]:
             amount = float(ing.get("amount"))
         except (TypeError, ValueError):
             continue
-        if amount <= 50:
+        if amount <= 6 and amount.is_integer():
             if any(name.endswith(kw) for kw in _COUNTABLE_KEYWORDS):
                 log.info("_fix_countable_units: %s %s %s → kpl", amount, unit, name)
                 ing["unit"] = "kpl"

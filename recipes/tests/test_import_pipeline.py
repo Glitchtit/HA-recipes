@@ -165,9 +165,21 @@ def test_grams_of_a_powder_or_puree_stay_grams():
              "kananmunankeltuainen", "sipulikeittoaines", "porkkanaraaste", "omenasose"]
     pieces = ["lime", "kananmuna", "keltasipuli", "valkosipulinkynsi", "Punasipuli "]
     out = backend._fix_countable_units(
-        [{"name": n, "amount": 10, "unit": "g"} for n in stays + pieces]
+        [{"name": n, "amount": 2, "unit": "g"} for n in stays + pieces]
         + [{"name": "kananmuna", "amount": "½", "unit": "g"}])
     assert [i["unit"] for i in out] == ["g"] * len(stays) + ["kpl"] * len(pieces) + ["g"]
+
+
+def test_real_gram_weights_of_countable_items_stay_grams():
+    """Study finding (WRE-923): "20 g valkosipuli" became 20 garlic cloves and
+    Cook took 20 from stock. Only a small whole number is a miscounted piece
+    amount ("2 g kananmuna" -> 2 kpl); anything else is a real weight."""
+    weights = [(20, "valkosipuli"), (50, "chorizomakkara"), (40, "porkkana"),
+               (15, "chili"), (7, "sitruuna"), (2.5, "valkosipulinkynsi")]
+    counts = [(2, "kananmuna"), (1, "lime"), (6, "valkosipulinkynsi")]
+    out = backend._fix_countable_units(
+        [{"name": n, "amount": a, "unit": "g"} for a, n in weights + counts])
+    assert [i["unit"] for i in out] == ["g"] * len(weights) + ["kpl"] * len(counts)
 
 
 def test_extract_prompt_treats_milk_fat_levels_as_plain_milk(monkeypatch):
