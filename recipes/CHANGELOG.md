@@ -1,3 +1,9 @@
+## 2.10.10
+
+- Importing a pasted phone share text, or an address without https:// such as www.valio.fi/…, now imports the link in it. Text without a link gets "Paste the recipe's web address"
+- Real gram weights of eggs, onions, garlic and the like stay grams: "20 g valkosipuli" was saved as 20 cloves. Only 1 to 6 g is still read as a miscounted number of pieces
+- Integration 0.2.12: when a recipe is not found, Assist says you can import it in the Recipes app, instead of trying an import it has no access to
+
 ## 2.10.9
 
 - Saving a product change, such as "Always read X as Y" on the fix sheet, now shows in the add-on log. Only routine GET polls and static files stay hidden when debug is off
