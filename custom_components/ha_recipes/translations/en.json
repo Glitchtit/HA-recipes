@@ -19,7 +19,7 @@
   "services": {
     "search": {
       "name": "Search recipes",
-      "description": "Search saved recipes by name. Returns the matching recipes (id, name, servings).",
+      "description": "Search saved recipes by name. Returns the matching recipes (id, name, servings). If nothing matches, tell the user they can import it in the Recipes app.",
       "fields": {
         "query": {
           "name": "Query",

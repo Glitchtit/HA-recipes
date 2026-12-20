@@ -3,9 +3,8 @@ search:
   description: >
     Search saved recipes by name. Returns the matching recipes
     (id, name, servings). Use this to find a recipe the household has saved
-    before, e.g. "do we have a pannukakku recipe". If nothing matches (the
-    household hasn't saved it), import one from the web with
-    ha_recipes.scrape_url.
+    before, e.g. "do we have a pannukakku recipe". If nothing matches,
+    tell the user they can import it in the Recipes app.
   fields:
     query:
       name: Query

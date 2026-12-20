@@ -572,7 +572,8 @@ def _fix_countable_units(ingredients: list[dict]) -> list[dict]:
     """Post-processor: force unit=kpl for countable items when AI returns grams with small count.
 
     Prevents "2 kananmuna" being stored as "2 g kananmuna" which is nonsensical.
-    Only triggers when amount <= 50 (larger values are plausible weights).
+    Only a small whole number (1-6) is taken for a count: "20 g valkosipuli"
+    or "40 g porkkana" is a real weight and stays grams.
     Kilograms are left alone: "1 kg perunoita" is a real weight.
     A keyword counts only at the end of the name, where a Finnish compound
     puts its head word: "keltasipuli" is an onion, "paprikajauhe" a powder.
@@ -588,7 +589,7 @@ def _fix_countable_units(ingredients: list[dict]) -> list[dict]:
             amount = float(ing.get("amount"))
         except (TypeError, ValueError):
             continue
-        if amount <= 50:
+        if amount <= 6 and amount.is_integer():
             if any(name.endswith(kw) for kw in _COUNTABLE_KEYWORDS):
                 log.info("_fix_countable_units: %s %s %s → kpl", amount, unit, name)
                 ing["unit"] = "kpl"
@@ -1154,6 +1155,18 @@ def _validate_recipe(data: dict) -> dict:
     return data
 
 
+def _clean_url(text: str) -> str | None:
+    """Pull a usable link out of pasted text: the first http(s) link in it,
+    or the text itself when it is a bare www.-style address, else None."""
+    m = re.search(r"https?://\S+", text, re.IGNORECASE)
+    if m:
+        return m.group(0)
+    stripped = text.strip()
+    if re.match(r"^[\w-]+(\.[\w-]+)+(/\S*)?$", stripped):
+        return "https://" + stripped
+    return None
+
+
 def _handle_scrape(url: str) -> dict:
     """Full pipeline: scrape the page, check what was extracted, let Storage
     resolve every ingredient line into a concept, then save the recipe."""
@@ -1279,13 +1292,16 @@ class _Handler(BaseHTTPRequestHandler):
             url = (body or {}).get("url", "").strip()
             if not url:
                 return self._json({"success": False, "error": "URL is required"}, 400)
+            cleaned = _clean_url(url)
+            if cleaned is None:
+                return self._json({"success": False, "error": "Paste the recipe's web address"}, 400)
             if not _op_lock.acquire(blocking=False):
                 return self._json(
                     {"success": False, "error": "Another operation is in progress"},
                     409,
                 )
             try:
-                result = _handle_scrape(url)
+                result = _handle_scrape(cleaned)
                 return self._json({"success": True, **result})
             except BrokenPipeError:
                 log.info("Client disconnected before scrape response was sent")
