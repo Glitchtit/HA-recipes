@@ -63,6 +63,8 @@ npm test           # node:test unit tests for src/recipeHelpers.js
 
 Tests: `cd recipes && python -m pytest tests -q` (backend) or `python -m pytest -q` from the submodule root (backend and the `ha_recipes` integration). No linter or formatter is configured.
 
+CI (`.github/workflows/build.yml`) runs both test suites (`python -m pytest -q` from the root, `npm ci && npm test` in `recipes/frontend`) and builds the add-on image on every pull request.
+
 ## Key Conventions
 
 - **Mostly single-file React app**: Most components live in `App.jsx`; the ingredient fix sheet is `IngredientFixSheet.jsx`, the changelog modal is `components/WhatsNewModal.jsx`, and pure helpers are in `recipeHelpers.js`.
