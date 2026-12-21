@@ -9,6 +9,27 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # httpx is for the integration tests (Home Assistant provides it at runtime).
+      - run: pip install -r recipes/requirements.txt pytest==9.2.0 httpx==0.29.0
+      # Backend (recipes/tests) and the ha_recipes integration (tests/).
+      - run: python -m pytest -q
+      # npm test passes a glob to node --test, which Node reads from version 21 on.
+      # The image build (Node 20, recipes/Dockerfile) does not run the tests.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+        working-directory: recipes/frontend
+      - run: npm test
+        working-directory: recipes/frontend
+
   image:
     runs-on: ubuntu-latest
     steps:
