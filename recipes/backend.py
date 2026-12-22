@@ -1160,7 +1160,11 @@ def _clean_url(text: str) -> str | None:
     or the text itself when it is a bare www.-style address, else None."""
     m = re.search(r"https?://\S+", text, re.IGNORECASE)
     if m:
-        return m.group(0)
+        url = m.group(0)
+        while url and (url[-1] in ".,;:!?\"'”»]>"
+                       or (url[-1] == ")" and url.count(")") > url.count("("))):
+            url = url[:-1]
+        return url
     stripped = text.strip()
     if re.match(r"^[\w-]+(\.[\w-]+)+(/\S*)?$", stripped):
         return "https://" + stripped

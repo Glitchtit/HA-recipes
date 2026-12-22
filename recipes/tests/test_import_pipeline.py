@@ -425,3 +425,15 @@ def test_scrape_route_passes_a_plain_url_through(scrape_server):
     status, body = _post_json(port, {"url": "https://example.com/x"})
     assert status == 200 and body["success"] is True
     assert seen == ["https://example.com/x"]
+
+
+@pytest.mark.parametrize("text,url", [
+    ("Katso tämä: https://www.valio.fi/reseptit/pannukakku/.", "https://www.valio.fi/reseptit/pannukakku/"),
+    ("Try this (https://www.k-ruoka.fi/reseptit/lohikeitto)", "https://www.k-ruoka.fi/reseptit/lohikeitto"),
+    ("https://www.arla.fi/reseptit/lihapullat/, nam!", "https://www.arla.fi/reseptit/lihapullat/"),
+    ('"https://www.example.com/recipe/1"', "https://www.example.com/recipe/1"),
+    ("https://en.wikipedia.org/wiki/Pie_(food)", "https://en.wikipedia.org/wiki/Pie_(food)"),
+    ("<https://www.example.com/recipe/2>", "https://www.example.com/recipe/2"),
+])
+def test_pasted_link_drops_trailing_punctuation(text, url):
+    assert backend._clean_url(text) == url
