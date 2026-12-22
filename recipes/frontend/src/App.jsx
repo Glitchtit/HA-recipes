@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import WhatsNewModal from './components/WhatsNewModal';
 import IngredientFixSheet from './IngredientFixSheet';
-import { formatQty, haveText, ingredientRowClass, recipeBadge, servingsText, shouldRefreshAfterReimport, skippedText, sortRecipes, substituteText } from './recipeHelpers';
+import { formatQty, haveText, ingredientRowClass, recipeBadge, servingsFromInput, servingsText, shouldRefreshAfterReimport, skippedText, sortRecipes, substituteText } from './recipeHelpers';
 
 // ---------------------------------------------------------------------------
 // Ingress-path awareness
@@ -326,7 +326,9 @@ function RecipeDetail({ recipe, onClose, onAddToShoppingList, onCook, onDelete, 
 // ---------------------------------------------------------------------------
 // ShoppingListDialog
 // ---------------------------------------------------------------------------
-function ShoppingListDialog({ hasOpened, onSelect, onClose }) {
+function ShoppingListDialog({ hasOpened, defaultServings, onSelect, onClose }) {
+  const [servings, setServings] = useState(String(defaultServings || 4));
+  const select = (mode) => onSelect(mode, servingsFromInput(servings));
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm overlay-enter"
@@ -342,23 +344,32 @@ function ShoppingListDialog({ hasOpened, onSelect, onClose }) {
         <p className="text-gray-400 text-sm text-center mb-5">
           Which ingredients?
         </p>
+        <label className="block text-sm text-gray-300 mb-1">Servings</label>
+        <input
+          type="number"
+          value={servings}
+          onChange={(e) => setServings(e.target.value)}
+          min="0.5"
+          step="0.5"
+          className="w-full px-3 py-2 mb-4 bg-gray-900 border border-gray-700 rounded-lg text-white"
+        />
         <div className="space-y-2">
           <button
-            onClick={() => onSelect('missing')}
+            onClick={() => select('missing')}
             className="w-full py-3 rounded-xl font-semibold text-white text-sm bg-red-500 hover:bg-red-600 active:bg-red-700 transition-colors"
           >
             Only missing
           </button>
           {hasOpened && (
             <button
-              onClick={() => onSelect('missing_and_opened')}
+              onClick={() => select('missing_and_opened')}
               className="w-full py-3 rounded-xl font-semibold text-white text-sm bg-amber-500 hover:bg-amber-600 active:bg-amber-700 transition-colors"
             >
               Missing + opened
             </button>
           )}
           <button
-            onClick={() => onSelect('all')}
+            onClick={() => select('all')}
             className="w-full py-3 rounded-xl font-semibold text-white text-sm bg-brand-cobalt hover:bg-brand-cobalt-400 active:bg-brand-cobalt-600 transition-colors"
           >
             All ingredients
@@ -756,7 +767,7 @@ export default function App() {
   const [disconnected, setDisconnected] = useState(false);
 
   // Dialogs
-  const [shoppingDialog, setShoppingDialog] = useState(null); // {hasOpened: bool}
+  const [shoppingDialog, setShoppingDialog] = useState(null); // {hasOpened: bool, servings}
   const [cookDialog, setCookDialog] = useState(null); // recipe object when open
   const [cookBusy, setCookBusy] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState(null); // {id, name}
@@ -915,17 +926,17 @@ export default function App() {
 
   // ── Shopping list ─────────────────────────────────────────────────
   const handleAddToShoppingList = useCallback((hasOpened) => {
-    setShoppingDialog({ hasOpened });
-  }, []);
+    setShoppingDialog({ hasOpened, servings: recipeDetail?.servings });
+  }, [recipeDetail]);
 
   const handleShoppingSelect = useCallback(
-    async (mode) => {
+    async (mode, servings) => {
       setShoppingDialog(null);
       if (!selectedRecipeId) return;
       try {
         const { data } = await axios.post(
           `${API_BACKEND}/recipe/${selectedRecipeId}/shopping-list`,
-          { mode },
+          { mode, servings },
         );
         if (data.success) {
           addToast(`${data.added} ingredient${data.added !== 1 ? 's' : ''} added to the shopping list`, 'success');
@@ -1325,6 +1336,7 @@ export default function App() {
       {shoppingDialog && (
         <ShoppingListDialog
           hasOpened={shoppingDialog.hasOpened}
+          defaultServings={shoppingDialog.servings}
           onSelect={handleShoppingSelect}
           onClose={() => setShoppingDialog(null)}
         />

@@ -190,6 +190,45 @@ class TestShoppingDelegatesToStorage:
         assert calls == [("recipes/7/to-shopping", {"mode": "missing_and_opened"})]
         assert result == {"added": 3, "mode": "missing_and_opened"}
 
+    def test_shopping_list_passes_servings(self, monkeypatch):
+        sent = []
+        monkeypatch.setattr(backend, "_api_post", lambda p, d=None, **k: sent.append(d) or {"added": 1})
+        backend._add_to_shopping_list(7, "missing", servings=8)
+        assert sent == [{"mode": "missing", "servings": 8}]
+
+    def test_route_forwards_servings_and_refuses_nonsense(self, monkeypatch):
+        import json
+        import threading
+        import urllib.error
+        import urllib.request
+
+        calls = []
+        monkeypatch.setattr(backend, "_add_to_shopping_list",
+                            lambda rid, mode, servings=None: calls.append((rid, mode, servings)) or {"added": 2, "mode": mode})
+        server = backend._ThreadingHTTPServer(("127.0.0.1", 0), backend._Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+
+        def post(body):
+            req = urllib.request.Request(
+                f"http://127.0.0.1:{server.server_address[1]}/api/recipe/7/shopping-list",
+                data=json.dumps(body).encode(), method="POST",
+                headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    return resp.status
+            except urllib.error.HTTPError as err:
+                return err.code
+
+        try:
+            assert post({"mode": "all", "servings": 8}) == 200
+            assert post({"mode": "missing", "servings": 1.5}) == 200
+            assert post({"mode": "missing"}) == 200
+            for bad in (0, -2, "8", True, [8]):
+                assert post({"mode": "missing", "servings": bad}) == 400
+        finally:
+            server.shutdown()
+        assert calls == [(7, "all", 8), (7, "missing", 1.5), (7, "missing", None)]
+
     def test_base_unit_rewrite_is_gone(self):
         # Rewriting a product's unit from a recipe reinterpreted its stock.
         assert not hasattr(backend, "_update_product_default_units")

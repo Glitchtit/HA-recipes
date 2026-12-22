@@ -1090,16 +1090,20 @@ def _get_recipe_detail(recipe_id: int) -> dict:
     }
 
 
-def _add_to_shopping_list(recipe_id: int, mode: str) -> dict:
+def _add_to_shopping_list(recipe_id: int, mode: str, servings: float | None = None) -> dict:
     """Add recipe ingredients to the shopping list.
 
     mode: "missing" | "all" | "missing_and_opened"
+    servings: shop for this many servings; None shops for the recipe's own.
 
     Storage owns the stock and unit math (POST recipes/{id}/to-shopping): it
-    adds each shortfall on the ingredient's own product in recipe units and
-    merges repeated needs, so this is a thin delegate.
+    scales by servings, adds each shortfall on the ingredient's own product in
+    recipe units and merges repeated needs, so this is a thin delegate.
     """
-    result = _api_post(f"recipes/{recipe_id}/to-shopping", {"mode": mode})
+    payload = {"mode": mode}
+    if servings is not None:
+        payload["servings"] = servings
+    result = _api_post(f"recipes/{recipe_id}/to-shopping", payload)
     return {"added": int(result.get("added", 0)), "mode": mode}
 
 
@@ -1345,8 +1349,17 @@ class _Handler(BaseHTTPRequestHandler):
         m = re.match(r"/api/recipe/(\d+)/shopping-list$", path)
         if m:
             mode = (body or {}).get("mode", "missing")
+            servings = (body or {}).get("servings")
+            if servings is not None and (
+                isinstance(servings, bool)
+                or not isinstance(servings, (int, float))
+                or not 0 < servings < float("inf")
+            ):
+                return self._json(
+                    {"success": False, "error": "servings must be a positive number"}, 400
+                )
             try:
-                result = _add_to_shopping_list(int(m.group(1)), mode)
+                result = _add_to_shopping_list(int(m.group(1)), mode, servings)
                 return self._json({"success": True, **result})
             except Exception as exc:
                 return self._json({"success": False, "error": str(exc)}, 500)
