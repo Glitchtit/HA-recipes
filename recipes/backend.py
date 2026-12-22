@@ -1175,9 +1175,23 @@ def _clean_url(text: str) -> str | None:
     return None
 
 
+class AlreadySaved(ValueError):
+    """The pasted link is the source of a recipe that is saved already."""
+
+
+def _same_link(url: str) -> str:
+    """A link compared without http/https and without a trailing slash."""
+    return re.sub(r"^https?://", "", url.strip(), flags=re.IGNORECASE).rstrip("/")
+
+
 def _handle_scrape(url: str) -> dict:
     """Full pipeline: scrape the page, check what was extracted, let Storage
-    resolve every ingredient line into a concept, then save the recipe."""
+    resolve every ingredient line into a concept, then save the recipe.
+    A link that is saved already is refused before any AI time is spent;
+    re-import is the way to fetch it again."""
+    for r in _api_get("recipes"):
+        if r.get("source_url") and _same_link(r["source_url"]) == _same_link(url):
+            raise AlreadySaved(f'Already saved as "{r.get("name")}"')
     log.info("Scraping recipe from: %s", url)
     recipe_data = _validate_recipe(_scrape_recipe(url))
     log.debug(
@@ -1311,6 +1325,8 @@ class _Handler(BaseHTTPRequestHandler):
             try:
                 result = _handle_scrape(cleaned)
                 return self._json({"success": True, **result})
+            except AlreadySaved as exc:
+                return self._json({"success": False, "error": str(exc)}, 409)
             except BrokenPipeError:
                 log.info("Client disconnected before scrape response was sent")
             except Exception as exc:

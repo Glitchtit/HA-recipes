@@ -50,7 +50,13 @@ def storage(monkeypatch):
             return {"id": 7}
         return {}
 
+    def fake_get(path, **_kwargs):
+        assert path == "recipes"
+        return [{"id": 7, "name": d["name"], "source_url": d["source_url"]}
+                for p, d in posts if p == "recipes"]
+
     monkeypatch.setattr(backend, "_api_post", fake_post)
+    monkeypatch.setattr(backend, "_api_get", fake_get)
     monkeypatch.setattr(backend, "_scrape_recipe", lambda url: {**RECIPE, "source_url": url})
     return posts
 
@@ -84,6 +90,7 @@ def test_a_failed_resolve_saves_nothing(monkeypatch):
         return {"id": 1}
 
     monkeypatch.setattr(backend, "_api_post", fake_post)
+    monkeypatch.setattr(backend, "_api_get", lambda path, **_kw: [])
     monkeypatch.setattr(backend, "_scrape_recipe", lambda url: dict(RECIPE))
     with pytest.raises(RuntimeError):
         backend._handle_scrape("https://example.com/x")
@@ -318,6 +325,7 @@ def test_a_preferred_variant_is_forwarded_and_bound_prefer(monkeypatch):
         return {"id": 8} if path == "recipes" else {}
 
     monkeypatch.setattr(backend, "_api_post", fake_post)
+    monkeypatch.setattr(backend, "_api_get", lambda path, **_kw: [])
     monkeypatch.setattr(backend, "_scrape_recipe", lambda url: {**recipe, "source_url": url})
     backend._handle_scrape("https://example.com/vuoka")
     assert posts[0][1]["items"][0]["preferred"] == "ruokakerma kolme juustoa"
@@ -437,3 +445,41 @@ def test_scrape_route_passes_a_plain_url_through(scrape_server):
 ])
 def test_pasted_link_drops_trailing_punctuation(text, url):
     assert backend._clean_url(text) == url
+
+
+# ── A link that is saved already (WRE-1010) ──
+
+@pytest.mark.parametrize("again", [
+    "https://www.valio.fi/reseptit/lohikeitto/",
+    "https://www.valio.fi/reseptit/lohikeitto",
+    "http://www.valio.fi/reseptit/lohikeitto/",
+])
+def test_importing_a_saved_link_again_saves_no_second_copy(storage, monkeypatch, again):
+    backend._handle_scrape("https://www.valio.fi/reseptit/lohikeitto/")
+    scraped = []
+    monkeypatch.setattr(backend, "_scrape_recipe",
+                        lambda url: scraped.append(url) or {**RECIPE, "source_url": url})
+    with pytest.raises(ValueError, match='Already saved as "Rabarberpaj"'):
+        backend._handle_scrape(again)
+    assert scraped == []  # no AI time spent
+    assert [p for p, _ in storage].count("recipes") == 1
+
+
+def test_a_different_link_is_still_imported(storage):
+    backend._handle_scrape("https://www.valio.fi/reseptit/lohikeitto/")
+    backend._handle_scrape("https://www.valio.fi/reseptit/lihapullat/")
+    assert [p for p, _ in storage].count("recipes") == 2
+
+
+def test_scrape_route_answers_409_with_the_saved_name(storage):
+    backend._handle_scrape("https://www.valio.fi/reseptit/lohikeitto/")
+    server = backend._ThreadingHTTPServer(("127.0.0.1", 0), backend._Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        status, body = _post_json(server.server_address[1],
+                                  {"url": "www.valio.fi/reseptit/lohikeitto"})
+    finally:
+        server.shutdown()
+    assert status == 409
+    assert body == {"success": False, "error": 'Already saved as "Rabarberpaj"'}
+    assert [p for p, _ in storage].count("recipes") == 1
