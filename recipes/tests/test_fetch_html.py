@@ -11,11 +11,17 @@ from __future__ import annotations
 import types
 
 import pytest
+import requests
 
 import backend
 
 
 class _FakeResponse:
+    # Needed because _fetch_html may set r.encoding from apparent_encoding
+    # when the Content-Type header carries no charset.
+    apparent_encoding = "utf-8"
+    encoding = None
+
     def __init__(self, status_code: int, text: str = "", headers: dict | None = None):
         self.status_code = status_code
         self.text = text
@@ -107,3 +113,29 @@ class TestFetchHtml:
         _patch_requests(monkeypatch, get=lambda *a, **k: _FakeResponse(403, "", CF_HEADERS), post=fake_post)
         with pytest.raises(RuntimeError, match="FlareSolverr"):
             backend._fetch_html("https://www.k-ruoka.fi/reseptit/x")
+
+
+class TestFetchHtmlCharset:
+    """A charset-less ``Content-Type: text/html`` must not decode as ISO-8859-1."""
+
+    def test_utf8_page_without_charset_is_decoded_by_content(self, monkeypatch):
+        resp = requests.models.Response()
+        resp.status_code = 200
+        resp._content = "<html><title>Pääsiäislammas</title></html>".encode("utf-8")
+        resp.headers = requests.structures.CaseInsensitiveDict({"Content-Type": "text/html"})
+        # As real requests does: no charset in the header means ISO-8859-1.
+        resp.encoding = requests.utils.get_encoding_from_headers(resp.headers)
+        assert resp.encoding == "ISO-8859-1"
+        _patch_requests(monkeypatch, get=lambda *a, **k: resp)
+        assert "Pääsiäislammas" in backend._fetch_html("https://example.com/r")
+
+    def test_explicit_charset_still_honoured(self, monkeypatch):
+        resp = requests.models.Response()
+        resp.status_code = 200
+        resp._content = "<html><title>Pääsiäislammas</title></html>".encode("latin-1")
+        resp.headers = requests.structures.CaseInsensitiveDict(
+            {"Content-Type": "text/html; charset=iso-8859-1"}
+        )
+        resp.encoding = requests.utils.get_encoding_from_headers(resp.headers)
+        _patch_requests(monkeypatch, get=lambda *a, **k: resp)
+        assert "Pääsiäislammas" in backend._fetch_html("https://example.com/r")

@@ -473,6 +473,10 @@ def _fetch_html(url: str) -> str:
             "Set flaresolverr_url in the add-on options to scrape this site."
         )
     r.raise_for_status()
+    # No charset in the header: requests would default to ISO-8859-1 and mangle
+    # UTF-8 pages, so decode by content instead.
+    if "charset" not in r.headers.get("Content-Type", "").lower():
+        r.encoding = r.apparent_encoding
     return r.text
 
 
