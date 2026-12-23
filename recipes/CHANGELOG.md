@@ -4,7 +4,7 @@
 - Add to shopping list asks how many servings to buy for, starting at the recipe's own count, like Cook
 - Importing a link you have saved already makes no second copy: it says "Already saved as" with the recipe's name
 - Pages that don't name their character set no longer import with garbled letters (ä, ö and the like)
-- Imported recipes get their picture also when the page nests its recipe data, as many recipe sites do
+- Imported recipes get their picture also when the page nests its recipe data
 
 ## 2.10.10
 
