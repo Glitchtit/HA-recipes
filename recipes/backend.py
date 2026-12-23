@@ -491,22 +491,15 @@ def _extract_image_url(url: str, html: str | None = None) -> str | None:
         if og and og.get("content"):
             return urljoin(url, og["content"])
         # Try schema.org recipe image
-        for script in soup.find_all("script", type="application/ld+json"):
-            try:
-                ld = json.loads(script.string or "")
-                if isinstance(ld, list):
-                    ld = ld[0]
-                if ld.get("@type") == "Recipe" and ld.get("image"):
-                    img = ld["image"]
-                    if isinstance(img, list):
-                        img = img[0]
-                    if isinstance(img, dict):
-                        img = img.get("url", "")
-                    if img:
-                        return urljoin(url, img)
-                    return None
-            except Exception:
-                continue
+        recipe = _find_jsonld_recipe(html)
+        if recipe:
+            img = recipe.get("image")
+            if isinstance(img, list):
+                img = img[0] if img else None
+            if isinstance(img, dict):
+                img = img.get("url")
+            if isinstance(img, str) and img:
+                return urljoin(url, img)
         return None
     except Exception:
         return None
