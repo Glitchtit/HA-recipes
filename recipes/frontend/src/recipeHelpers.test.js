@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   fixPayload, formatQty, genericWord, haveText, ingredientRowClass, initialBinding, parseAmount, recipeBadge,
-  searchConcepts, servingsText, shouldRefreshAfterReimport, shouldTeachAlias, skippedText, sortRecipes,
+  searchConcepts, servingsFromInput, servingsText, shouldRefreshAfterReimport, shouldTeachAlias, skippedText, sortRecipes,
   substituteText,
 } from './recipeHelpers.js';
 
@@ -23,6 +23,15 @@ test('badges: tick when everything is in stock, count of missing otherwise', () 
 test('servings read "N servings", singular for one', () => {
   assert.equal(servingsText(4), '4 servings');
   assert.equal(servingsText(1), '1 serving');
+});
+
+test('the servings typed for the shopping list', () => {
+  assert.equal(servingsFromInput('8'), 8);
+  assert.equal(servingsFromInput('1,5'), 1.5);
+  assert.equal(servingsFromInput(''), undefined);
+  assert.equal(servingsFromInput('0'), undefined);
+  assert.equal(servingsFromInput('-2'), undefined);
+  assert.equal(servingsFromInput('abc'), undefined);
 });
 
 test('cookable recipes sort first, then fewest missing, then by name', () => {

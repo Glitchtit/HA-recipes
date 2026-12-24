@@ -24,6 +24,13 @@ export function servingsText(n) {
   return `${n} serving${n !== 1 ? 's' : ''}`;
 }
 
+// The servings typed in a dialog, or undefined when the field is empty or
+// unusable (Storage then uses the recipe's own servings).
+export function servingsFromInput(text) {
+  const n = Number(String(text).replace(',', '.'));
+  return n > 0 && Number.isFinite(n) ? n : undefined;
+}
+
 // Cookable recipes first, then the fewest missing ingredients, then by name.
 export function sortRecipes(recipes) {
   const rank = (r) => (r.missing_count == null || !r.ingredient_count

@@ -473,6 +473,10 @@ def _fetch_html(url: str) -> str:
             "Set flaresolverr_url in the add-on options to scrape this site."
         )
     r.raise_for_status()
+    # No charset in the header: requests would default to ISO-8859-1 and mangle
+    # UTF-8 pages, so decode by content instead.
+    if "charset" not in r.headers.get("Content-Type", "").lower():
+        r.encoding = r.apparent_encoding
     return r.text
 
 
@@ -487,22 +491,15 @@ def _extract_image_url(url: str, html: str | None = None) -> str | None:
         if og and og.get("content"):
             return urljoin(url, og["content"])
         # Try schema.org recipe image
-        for script in soup.find_all("script", type="application/ld+json"):
-            try:
-                ld = json.loads(script.string or "")
-                if isinstance(ld, list):
-                    ld = ld[0]
-                if ld.get("@type") == "Recipe" and ld.get("image"):
-                    img = ld["image"]
-                    if isinstance(img, list):
-                        img = img[0]
-                    if isinstance(img, dict):
-                        img = img.get("url", "")
-                    if img:
-                        return urljoin(url, img)
-                    return None
-            except Exception:
-                continue
+        recipe = _find_jsonld_recipe(html)
+        if recipe:
+            img = recipe.get("image")
+            if isinstance(img, list):
+                img = img[0] if img else None
+            if isinstance(img, dict):
+                img = img.get("url")
+            if isinstance(img, str) and img:
+                return urljoin(url, img)
         return None
     except Exception:
         return None
@@ -1090,16 +1087,20 @@ def _get_recipe_detail(recipe_id: int) -> dict:
     }
 
 
-def _add_to_shopping_list(recipe_id: int, mode: str) -> dict:
+def _add_to_shopping_list(recipe_id: int, mode: str, servings: float | None = None) -> dict:
     """Add recipe ingredients to the shopping list.
 
     mode: "missing" | "all" | "missing_and_opened"
+    servings: shop for this many servings; None shops for the recipe's own.
 
     Storage owns the stock and unit math (POST recipes/{id}/to-shopping): it
-    adds each shortfall on the ingredient's own product in recipe units and
-    merges repeated needs, so this is a thin delegate.
+    scales by servings, adds each shortfall on the ingredient's own product in
+    recipe units and merges repeated needs, so this is a thin delegate.
     """
-    result = _api_post(f"recipes/{recipe_id}/to-shopping", {"mode": mode})
+    payload = {"mode": mode}
+    if servings is not None:
+        payload["servings"] = servings
+    result = _api_post(f"recipes/{recipe_id}/to-shopping", payload)
     return {"added": int(result.get("added", 0)), "mode": mode}
 
 
@@ -1160,16 +1161,34 @@ def _clean_url(text: str) -> str | None:
     or the text itself when it is a bare www.-style address, else None."""
     m = re.search(r"https?://\S+", text, re.IGNORECASE)
     if m:
-        return m.group(0)
+        url = m.group(0)
+        while url and (url[-1] in ".,;:!?\"'”»]>"
+                       or (url[-1] == ")" and url.count(")") > url.count("("))):
+            url = url[:-1]
+        return url
     stripped = text.strip()
     if re.match(r"^[\w-]+(\.[\w-]+)+(/\S*)?$", stripped):
         return "https://" + stripped
     return None
 
 
+class AlreadySaved(ValueError):
+    """The pasted link is the source of a recipe that is saved already."""
+
+
+def _same_link(url: str) -> str:
+    """A link compared without http/https and without a trailing slash."""
+    return re.sub(r"^https?://", "", url.strip(), flags=re.IGNORECASE).rstrip("/")
+
+
 def _handle_scrape(url: str) -> dict:
     """Full pipeline: scrape the page, check what was extracted, let Storage
-    resolve every ingredient line into a concept, then save the recipe."""
+    resolve every ingredient line into a concept, then save the recipe.
+    A link that is saved already is refused before any AI time is spent;
+    re-import is the way to fetch it again."""
+    for r in _api_get("recipes"):
+        if r.get("source_url") and _same_link(r["source_url"]) == _same_link(url):
+            raise AlreadySaved(f'Already saved as "{r.get("name")}"')
     log.info("Scraping recipe from: %s", url)
     recipe_data = _validate_recipe(_scrape_recipe(url))
     log.debug(
@@ -1303,6 +1322,8 @@ class _Handler(BaseHTTPRequestHandler):
             try:
                 result = _handle_scrape(cleaned)
                 return self._json({"success": True, **result})
+            except AlreadySaved as exc:
+                return self._json({"success": False, "error": str(exc)}, 409)
             except BrokenPipeError:
                 log.info("Client disconnected before scrape response was sent")
             except Exception as exc:
@@ -1341,8 +1362,17 @@ class _Handler(BaseHTTPRequestHandler):
         m = re.match(r"/api/recipe/(\d+)/shopping-list$", path)
         if m:
             mode = (body or {}).get("mode", "missing")
+            servings = (body or {}).get("servings")
+            if servings is not None and (
+                isinstance(servings, bool)
+                or not isinstance(servings, (int, float))
+                or not 0 < servings < float("inf")
+            ):
+                return self._json(
+                    {"success": False, "error": "servings must be a positive number"}, 400
+                )
             try:
-                result = _add_to_shopping_list(int(m.group(1)), mode)
+                result = _add_to_shopping_list(int(m.group(1)), mode, servings)
                 return self._json({"success": True, **result})
             except Exception as exc:
                 return self._json({"success": False, "error": str(exc)}, 500)

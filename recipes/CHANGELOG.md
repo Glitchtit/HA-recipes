@@ -1,3 +1,11 @@
+## 2.10.11
+
+- A link pasted with a bracket or punctuation after it, as in "try this (https://…)", imports the recipe instead of a missing page
+- Add to shopping list asks how many servings to buy for, starting at the recipe's own count, like Cook
+- Importing a link you have saved already makes no second copy: it says "Already saved as" with the recipe's name
+- Pages that don't name their character set no longer import with garbled letters (ä, ö and the like)
+- Imported recipes get their picture also when the page nests its recipe data
+
 ## 2.10.10
 
 - Importing a pasted phone share text, or an address without https:// such as www.valio.fi/…, now imports the link in it. Text without a link gets "Paste the recipe's web address"
