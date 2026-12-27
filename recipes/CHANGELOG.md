@@ -1,3 +1,9 @@
+## 2.10.12
+
+- A print address (or Storage address) typed with a slash at the end, such as http://host:8100/, no longer makes every print fail with "Not Found"
+- Recipe cards show an amber "N low" badge when ingredients are only partly in stock, instead of a tick
+- The "Already saved as" check also catches the same link with a #anchor, tracking parameters (utm_*, fbclid, gclid) or a capitalised site name (Valio.fi)
+
 ## 2.10.11
 
 - A link pasted with a bracket or punctuation after it, as in "try this (https://…)", imports the recipe instead of a missing page

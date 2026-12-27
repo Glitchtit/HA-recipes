@@ -116,6 +116,7 @@ else
     fi
 fi
 [ -z "${STORAGE_URL}" ] && STORAGE_URL="${_STORAGE_FALLBACK}"
+STORAGE_URL="${STORAGE_URL%/}"
 export STORAGE_URL
 
 _PRINT_PLACEHOLDER="http://127.0.0.1:1"
@@ -136,6 +137,7 @@ else
     fi
 fi
 [ -z "${PRINT_URL}" ] && PRINT_URL="${_PRINT_PLACEHOLDER}"
+PRINT_URL="${PRINT_URL%/}"
 export PRINT_URL
 
 bashio::log.info "Storage URL: ${STORAGE_URL}"

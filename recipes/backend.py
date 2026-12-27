@@ -18,7 +18,7 @@ import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
 from typing import Any
-from urllib.parse import urlparse, urljoin
+from urllib.parse import parse_qsl, urlencode, urljoin, urlparse, urlsplit
 
 import requests
 from bs4 import BeautifulSoup
@@ -1177,8 +1177,18 @@ class AlreadySaved(ValueError):
 
 
 def _same_link(url: str) -> str:
-    """A link compared without http/https and without a trailing slash."""
-    return re.sub(r"^https?://", "", url.strip(), flags=re.IGNORECASE).rstrip("/")
+    """A link reduced to a comparison key.
+
+    The key ignores the scheme (http/https), the host case, a trailing slash,
+    the fragment and the tracking parameters (any name starting with ``utm_``,
+    plus ``fbclid`` and ``gclid``, matched case-insensitively). Every other
+    query parameter is kept, sorted so that order does not matter.
+    """
+    parts = urlsplit(url.strip())
+    kept = [(name, value) for name, value in parse_qsl(parts.query, keep_blank_values=True)
+            if not name.lower().startswith("utm_") and name.lower() not in ("fbclid", "gclid")]
+    query = "?" + urlencode(sorted(kept)) if kept else ""
+    return parts.netloc.lower() + parts.path.rstrip("/") + query
 
 
 def _handle_scrape(url: str) -> dict:

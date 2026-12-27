@@ -20,6 +20,20 @@ test('badges: tick when everything is in stock, count of missing otherwise', () 
   assert.equal(recipeBadge({ ingredient_count: null, missing_count: null }), null);
 });
 
+test('badges: "N low" when nothing is missing but ingredients are only partly in stock', () => {
+  assert.deepEqual(recipeBadge({ ingredient_count: 4, missing_count: 0, yellow_count: 4 }),
+    { tone: 'low', text: '4 low' });
+  // Missing wins over partly in stock.
+  assert.deepEqual(recipeBadge({ ingredient_count: 4, missing_count: 1, yellow_count: 3 }),
+    { tone: 'missing', text: '1 missing' });
+  // An older Storage sends no yellow_count: the badge stays a tick.
+  assert.deepEqual(recipeBadge({ ingredient_count: 4, missing_count: 0 }), { tone: 'ok', text: '✓' });
+  assert.deepEqual(recipeBadge({ ingredient_count: 4, missing_count: 0, yellow_count: 0 }),
+    { tone: 'ok', text: '✓' });
+  assert.deepEqual(recipeBadge({ ingredient_count: 4, missing_count: 0, yellow_count: null }),
+    { tone: 'ok', text: '✓' });
+});
+
 test('servings read "N servings", singular for one', () => {
   assert.equal(servingsText(4), '4 servings');
   assert.equal(servingsText(1), '1 serving');

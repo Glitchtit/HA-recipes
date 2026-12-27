@@ -43,3 +43,19 @@ def test_nginx_hides_get_polls():
     assert _hidden("GET", "/api/backend/recipes")
     assert _hidden("GET", "/api/storage/products")
     assert _hidden("GET", "/assets/index-abc.js")
+
+
+_RUN_SCRIPT = Path(__file__).resolve().parents[1] / "rootfs/etc/s6-overlay/s6-rc.d/recipes/run"
+
+
+def test_run_script_strips_trailing_slash_from_urls():
+    text = _RUN_SCRIPT.read_text()
+    for var in ("STORAGE_URL", "PRINT_URL"):
+        strip_line = f'{var}="${{{var}%/}}"'
+        export_line = f"export {var}"
+        envsubst_pos = text.index("envsubst")
+        assert strip_line in text, f"no trailing-slash strip for {var} in run script"
+        assert text.index(strip_line) < text.index(export_line), \
+            f"strip of {var} must appear before export {var}"
+        assert text.index(export_line) < envsubst_pos, \
+            f"export {var} must appear before the first envsubst"

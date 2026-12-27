@@ -453,6 +453,10 @@ def test_pasted_link_drops_trailing_punctuation(text, url):
     "https://www.valio.fi/reseptit/lohikeitto/",
     "https://www.valio.fi/reseptit/lohikeitto",
     "http://www.valio.fi/reseptit/lohikeitto/",
+    "https://www.valio.fi/reseptit/lohikeitto/#wprm-recipe-container-123",
+    "https://www.valio.fi/reseptit/lohikeitto/?utm_source=facebook&utm_medium=social",
+    "https://www.valio.fi/reseptit/lohikeitto/?fbclid=IwAR0abc",
+    "https://WWW.VALIO.FI/reseptit/lohikeitto/",
 ])
 def test_importing_a_saved_link_again_saves_no_second_copy(storage, monkeypatch, again):
     backend._handle_scrape("https://www.valio.fi/reseptit/lohikeitto/")
@@ -468,6 +472,12 @@ def test_importing_a_saved_link_again_saves_no_second_copy(storage, monkeypatch,
 def test_a_different_link_is_still_imported(storage):
     backend._handle_scrape("https://www.valio.fi/reseptit/lohikeitto/")
     backend._handle_scrape("https://www.valio.fi/reseptit/lihapullat/")
+    assert [p for p, _ in storage].count("recipes") == 2
+
+
+def test_a_non_tracking_parameter_makes_it_a_different_link(storage):
+    backend._handle_scrape("https://example.com/recipe?id=1")
+    backend._handle_scrape("https://example.com/recipe?id=2")
     assert [p for p, _ in storage].count("recipes") == 2
 
 

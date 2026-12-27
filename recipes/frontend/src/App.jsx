@@ -90,7 +90,9 @@ function RecipeCard({ recipe, onClick }) {
         {badge && (
           <span
             className={`absolute top-2 right-2 px-2 py-0.5 rounded-full text-xs font-semibold ${
-              badge.tone === 'ok' ? 'bg-emerald-900/80 text-emerald-300' : 'bg-red-900/80 text-red-300'
+              badge.tone === 'ok' ? 'bg-emerald-900/80 text-emerald-300'
+                : badge.tone === 'low' ? 'bg-amber-900/80 text-amber-300'
+                  : 'bg-red-900/80 text-red-300'
             }`}
           >
             {badge.text}

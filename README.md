@@ -21,7 +21,7 @@
 
 - **Import from any recipe page** — paste a URL and the AI reads the page, extracts the ingredients and steps, and translates ingredient names to Finnish. Lines it could not read are listed instead of dropped. Cloudflare-protected pages (k-ruoka.fi) work through an optional FlareSolverr
 - **Ingredients matched to your products** — every ingredient line is bound to a Finnish product in [HA-storage](https://github.com/Glitchtit/HA-storage), so a recipe knows what is in stock. Tap an ingredient to fix a wrong match, amount or unit
-- **See what you can cook** — recipe cards show ✓ when everything is in stock or "N missing" for the missing ingredients, cookable recipes first. Ingredient rows are coloured by stock status
+- **See what you can cook** — recipe cards show ✓ when everything is in stock, "N low" when some ingredients are in stock but not enough, and "N missing" when some are not in stock at all, cookable recipes first. Ingredient rows are coloured by stock status
 - **Cook and shop** — cooking a recipe takes the ingredients out of stock for the servings you choose; "Add to shopping list" adds the missing ingredients (or all of them) to the shopping list
 - **Sets** — named sets of products (e.g. "Taco night") stored in Storage, pushed onto the shopping list from a checklist; items already in stock or on the list start unchecked
 - **Receipt printing** — print a recipe on a thermal receipt printer with [HA-print](https://github.com/Glitchtit/HA-print)
