@@ -35,11 +35,11 @@
   "schema": {
     "storage_url": "url?",
     "ai_provider": "list(gemini|claude|ollama)?",
-    "gemini_api_key": "str?",
+    "gemini_api_key": "password?",
     "gemini_model": "str?",
     "ollama_url": "str?",
     "ollama_model": "str?",
-    "claude_api_key": "str?",
+    "claude_api_key": "password?",
     "claude_model": "str?",
     "print_url": "str?",
     "flaresolverr_url": "str?",
