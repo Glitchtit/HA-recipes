@@ -11,12 +11,16 @@ export function formatQty(amount, unit) {
 }
 
 // List badge, or null when Storage has not counted (before 0.27.0) or the
-// recipe has no ingredients.
+// recipe has no ingredients. Missing ingredients count first; if nothing is
+// missing, ingredients that are only partly in stock count as "N low"; a tick
+// means everything is in stock. A missing yellow_count (an older Storage)
+// gives a tick.
 export function recipeBadge(recipe) {
   const missing = recipe?.missing_count;
   if (missing == null || !recipe.ingredient_count) return null;
-  if (missing === 0) return { tone: 'ok', text: '✓' };
-  return { tone: 'missing', text: `${missing} missing` };
+  if (missing > 0) return { tone: 'missing', text: `${missing} missing` };
+  if (recipe.yellow_count > 0) return { tone: 'low', text: `${recipe.yellow_count} low` };
+  return { tone: 'ok', text: '✓' };
 }
 
 // "4 servings", "1 serving".
