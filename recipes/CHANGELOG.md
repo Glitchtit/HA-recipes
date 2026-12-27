@@ -1,3 +1,7 @@
+## 2.10.13
+
+- The Gemini and Claude API keys are hidden on the app's settings page
+
 ## 2.10.12
 
 - A print address (or Storage address) typed with a slash at the end, such as http://host:8100/, no longer makes every print fail with "Not Found"
