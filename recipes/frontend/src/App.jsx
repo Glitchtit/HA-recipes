@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import WhatsNewModal from './components/WhatsNewModal';
 import IngredientFixSheet from './IngredientFixSheet';
-import { formatQty, haveText, ingredientRowClass, recipeBadge, servingsFromInput, servingsText, shouldRefreshAfterReimport, skippedText, sortRecipes, substituteText } from './recipeHelpers';
+import { formatQty, haveText, ingredientRowClass, recipeBadge, servingsFromInput, servingsText, shouldRefreshAfterReimport, skippedText, sortRecipes, substituteText, usesOpenedPack } from './recipeHelpers';
 
 // ---------------------------------------------------------------------------
 // Ingress-path awareness
@@ -161,9 +161,7 @@ function RecipeDetail({ recipe, onClose, onAddToShoppingList, onCook, onDelete, 
   }, [recipe, imgUrl, printing, onToast]);
 
   if (!recipe) return null;
-  const hasOpened = recipe.ingredients?.some(
-    (i) => i.status === 'yellow',
-  );
+  const hasOpened = usesOpenedPack(recipe.ingredients);
 
   return (
     <>

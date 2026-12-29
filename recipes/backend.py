@@ -1052,6 +1052,7 @@ def _get_recipe_detail(recipe_id: int) -> dict:
             "specificity": pos.get("specificity", "loose"),
             "status": "unknown" if availability_error else a.get("status", "red"),
             "available": a.get("available"),
+            "available_unopened": a.get("available_unopened"),
             "approx": bool(a.get("approx")),
             "substitute": bool(a.get("substitute")),
             "preferred_name": a.get("preferred_name"),

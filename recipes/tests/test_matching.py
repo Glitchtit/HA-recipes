@@ -130,6 +130,17 @@ class TestRecipeDetailDelegatesAvailability:
         assert (ing["specificity"], ing["substitute"], ing["fallback_name"]) == ("prefer", True, "Ruokakerma")
         assert ing["preferred_name"] == "Ruokakerma kolme juustoa"
 
+    def test_unopened_stock_comes_from_storage(self, monkeypatch):
+        # The "Missing + opened" button needs it (WRE-1218).
+        self._setup(monkeypatch,
+                    ingredient={"id": 1, "product_id": 5, "amount": 2, "note": "",
+                                "specificity": "loose", "product_name": "X"},
+                    availability_status="green")
+        avail = backend._api_get("recipes/99/availability")
+        avail["ingredients"][0].update(available=10, available_unopened=0)
+        ing = backend._get_recipe_detail(99)["ingredients"][0]
+        assert (ing["available"], ing["available_unopened"]) == (10, 0)
+
     def test_missing_availability_row_defaults_red(self, monkeypatch):
         self._setup(monkeypatch,
                     ingredient={"id": 1, "product_id": 5, "amount": 2, "note": "",

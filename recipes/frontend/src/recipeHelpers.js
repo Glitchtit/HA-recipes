@@ -23,6 +23,18 @@ export function recipeBadge(recipe) {
   return { tone: 'ok', text: '✓' };
 }
 
+// Whether "Missing + opened" would add more than "Only missing": some
+// ingredient needs more than its unopened packs hold while an opened pack has
+// some of it. Storage's to-shopping then adds need - unopened for it instead
+// of need - available. Not the row colour: a row is green when an opened pack
+// easily covers the need, and yellow ones need not have an opened pack.
+export function usesOpenedPack(ingredients) {
+  return (ingredients || []).some((i) => {
+    const unopened = i.available_unopened ?? 0;
+    return i.amount_needed > unopened && (i.available ?? 0) > unopened;
+  });
+}
+
 // "4 servings", "1 serving".
 export function servingsText(n) {
   return `${n} serving${n !== 1 ? 's' : ''}`;
@@ -35,11 +47,14 @@ export function servingsFromInput(text) {
   return n > 0 && Number.isFinite(n) ? n : undefined;
 }
 
-// Cookable recipes first, then the fewest missing ingredients, then by name.
+// Cookable recipes first, then the fewest missing ingredients, then the fewest
+// only partly in stock, then by name.
 export function sortRecipes(recipes) {
   const rank = (r) => (r.missing_count == null || !r.ingredient_count
     ? Number.MAX_SAFE_INTEGER : r.missing_count);
-  return [...recipes].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'fi'));
+  return [...recipes].sort((a, b) => rank(a) - rank(b)
+    || ((a.yellow_count || 0) - (b.yellow_count || 0))
+    || a.name.localeCompare(b.name, 'fi'));
 }
 
 // Colour of an ingredient row: in stock, partly in stock, unknown (Storage
