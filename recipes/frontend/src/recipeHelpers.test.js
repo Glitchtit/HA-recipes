@@ -59,6 +59,16 @@ test('cookable recipes sort first, then fewest missing, then by name', () => {
   assert.deepEqual(sorted.map((r) => r.name), ['Kakku', 'Pulla', 'Öljy', 'Ahven', 'Vanha']);
 });
 
+test('equally cookable recipes sort by fewest partly stocked ingredients', () => {
+  const sorted = sortRecipes([
+    { name: 'Apple pie', ingredient_count: 5, missing_count: 0, yellow_count: 4 },
+    { name: 'Carbonara', ingredient_count: 5, missing_count: 0, yellow_count: 0 },
+    { name: 'Dal', ingredient_count: 5, missing_count: 0, yellow_count: 1 },
+    { name: 'Borscht', ingredient_count: 5, missing_count: 1 },
+  ]);
+  assert.deepEqual(sorted.map((r) => r.name), ['Carbonara', 'Dal', 'Apple pie', 'Borscht']);
+});
+
 test('a partly stocked ingredient says how much there is', () => {
   assert.equal(haveText({ status: 'yellow', amount_needed: 3, available: 1, unit_abbrev: 'dl' }), '1 dl in stock');
   assert.equal(haveText({ status: 'yellow', amount_needed: 300, available: 120.5, approx: true, unit_abbrev: 'g' }),

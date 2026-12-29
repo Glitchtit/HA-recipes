@@ -35,11 +35,14 @@ export function servingsFromInput(text) {
   return n > 0 && Number.isFinite(n) ? n : undefined;
 }
 
-// Cookable recipes first, then the fewest missing ingredients, then by name.
+// Cookable recipes first, then the fewest missing ingredients, then the fewest
+// only partly in stock, then by name.
 export function sortRecipes(recipes) {
   const rank = (r) => (r.missing_count == null || !r.ingredient_count
     ? Number.MAX_SAFE_INTEGER : r.missing_count);
-  return [...recipes].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'fi'));
+  return [...recipes].sort((a, b) => rank(a) - rank(b)
+    || ((a.yellow_count || 0) - (b.yellow_count || 0))
+    || a.name.localeCompare(b.name, 'fi'));
 }
 
 // Colour of an ingredient row: in stock, partly in stock, unknown (Storage
