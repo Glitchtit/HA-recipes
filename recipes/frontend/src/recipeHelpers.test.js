@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   fixPayload, formatQty, genericWord, haveText, ingredientRowClass, initialBinding, parseAmount, recipeBadge,
   searchConcepts, servingsFromInput, servingsText, shouldRefreshAfterReimport, shouldTeachAlias, skippedText, sortRecipes,
-  substituteText,
+  substituteText, usesOpenedPack,
 } from './recipeHelpers.js';
 
 test('quantities use a decimal comma like Storage', () => {
@@ -168,4 +168,16 @@ test('ingredient rows: unknown stock is grey, not red like missing', () => {
   assert.match(ingredientRowClass('red'), /red/);
   assert.doesNotMatch(ingredientRowClass('unknown'), /red|amber|orange|emerald/);
   assert.match(ingredientRowClass('unknown'), /gray/);
+});
+
+test('"Missing + opened" shows when an opened pack covers part of a need', () => {
+  // Green row: 2 dl needed, only an opened 1 l pack at home.
+  assert.equal(usesOpenedPack([{ status: 'green', amount_needed: 2, available: 10, available_unopened: 0 }]), true);
+  // Yellow row with no opened pack: both buttons would add the same.
+  assert.equal(usesOpenedPack([{ status: 'yellow', amount_needed: 6, available: 4, available_unopened: 4 }]), false);
+  // Unopened packs cover the need; red row; staple (available null); no rows.
+  assert.equal(usesOpenedPack([{ amount_needed: 2, available: 15, available_unopened: 5 }]), false);
+  assert.equal(usesOpenedPack([{ status: 'red', amount_needed: 2, available: 0, available_unopened: 0 }]), false);
+  assert.equal(usesOpenedPack([{ amount_needed: 2, available: null, available_unopened: 0 }]), false);
+  assert.equal(usesOpenedPack(undefined), false);
 });

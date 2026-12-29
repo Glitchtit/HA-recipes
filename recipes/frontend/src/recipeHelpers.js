@@ -23,6 +23,18 @@ export function recipeBadge(recipe) {
   return { tone: 'ok', text: '✓' };
 }
 
+// Whether "Missing + opened" would add more than "Only missing": some
+// ingredient needs more than its unopened packs hold while an opened pack has
+// some of it. Storage's to-shopping then adds need - unopened for it instead
+// of need - available. Not the row colour: a row is green when an opened pack
+// easily covers the need, and yellow ones need not have an opened pack.
+export function usesOpenedPack(ingredients) {
+  return (ingredients || []).some((i) => {
+    const unopened = i.available_unopened ?? 0;
+    return i.amount_needed > unopened && (i.available ?? 0) > unopened;
+  });
+}
+
 // "4 servings", "1 serving".
 export function servingsText(n) {
   return `${n} serving${n !== 1 ? 's' : ''}`;
