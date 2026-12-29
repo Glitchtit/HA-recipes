@@ -1,3 +1,8 @@
+## 2.10.14
+
+- Fully stocked recipes are listed before ones with ingredients running low
+- "Missing + opened" is offered whenever an opened pack covers part of an ingredient, and no longer when it would add the same as "Only missing"
+
 ## 2.10.13
 
 - The Gemini and Claude API keys are hidden on the app's settings page
