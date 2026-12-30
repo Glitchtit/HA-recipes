@@ -1,3 +1,7 @@
+## 2.10.15
+
+- Recipes from ica.se import again instead of failing with "403 Client Error: Forbidden"
+
 ## 2.10.14
 
 - Fully stocked recipes are listed before ones with ingredients running low

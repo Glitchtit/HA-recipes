@@ -463,7 +463,8 @@ def _fetch_via_flaresolverr(url: str) -> str:
 
 def _fetch_html(url: str) -> str:
     """Fetch a page's HTML, routing Cloudflare-blocked sites through FlareSolverr."""
-    r = requests.get(url, timeout=15, headers={"User-Agent": _FETCH_UA})
+    # ica.se answers 403 when Accept-Language is missing.
+    r = requests.get(url, timeout=15, headers={"User-Agent": _FETCH_UA, "Accept-Language": "sv,fi,en"})
     if _is_cloudflare_block(r):
         if FLARESOLVERR_URL:
             return _fetch_via_flaresolverr(url)

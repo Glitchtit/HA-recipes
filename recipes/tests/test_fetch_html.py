@@ -56,6 +56,14 @@ class TestFetchHtml:
         _patch_requests(monkeypatch, get=lambda *a, **k: _FakeResponse(200, "<html>ok</html>"))
         assert backend._fetch_html("https://example.com/r") == "<html>ok</html>"
 
+    def test_sends_accept_language(self, monkeypatch):
+        """ica.se answers 403 to requests without an Accept-Language header."""
+        _patch_requests(
+            monkeypatch,
+            get=lambda *a, headers, **k: _FakeResponse(200 if headers.get("Accept-Language") else 403, "ok"),
+        )
+        assert backend._fetch_html("https://www.ica.se/recept/x/") == "ok"
+
     def test_cloudflare_block_falls_back_to_flaresolverr(self, monkeypatch):
         monkeypatch.setattr(backend, "FLARESOLVERR_URL", "http://fs:8191")
         calls = []
