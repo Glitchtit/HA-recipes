@@ -1,3 +1,8 @@
+## 2.10.16
+
+- "Missing + opened" follows the servings you type in Add to shopping list, instead of the recipe's own count
+- An import whose phone hangs up before the answer arrives no longer leaves an error traceback in the log
+
 ## 2.10.15
 
 - Recipes from ica.se import again instead of failing with "403 Client Error: Forbidden"
