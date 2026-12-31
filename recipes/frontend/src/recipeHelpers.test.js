@@ -181,3 +181,13 @@ test('"Missing + opened" shows when an opened pack covers part of a need', () =>
   assert.equal(usesOpenedPack([{ amount_needed: 2, available: null, available_unopened: 0 }]), false);
   assert.equal(usesOpenedPack(undefined), false);
 });
+
+test('usesOpenedPack scales the need by the servings ratio', () => {
+  // Double the servings need 4 dl, more than the unopened 3: the opened pack matters.
+  assert.equal(usesOpenedPack([{ amount_needed: 2, available: 8, available_unopened: 3 }], 2), true);
+  // Half the servings need 1 dl, which the unopened 1 dl covers.
+  assert.equal(usesOpenedPack([{ amount_needed: 2, available: 10, available_unopened: 1 }], 0.5), false);
+  // No ratio: unchanged, ratio 1.
+  assert.equal(usesOpenedPack([{ amount_needed: 2, available: 8, available_unopened: 3 }]), false);
+  assert.equal(usesOpenedPack([{ amount_needed: 2, available: 10, available_unopened: 1 }]), true);
+});

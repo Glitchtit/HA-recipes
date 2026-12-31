@@ -28,10 +28,12 @@ export function recipeBadge(recipe) {
 // some of it. Storage's to-shopping then adds need - unopened for it instead
 // of need - available. Not the row colour: a row is green when an opened pack
 // easily covers the need, and yellow ones need not have an opened pack.
-export function usesOpenedPack(ingredients) {
+// `ratio` is the servings typed in the dialog divided by the recipe's own
+// servings, so the need scales with what the user asked for.
+export function usesOpenedPack(ingredients, ratio = 1) {
   return (ingredients || []).some((i) => {
     const unopened = i.available_unopened ?? 0;
-    return i.amount_needed > unopened && (i.available ?? 0) > unopened;
+    return i.amount_needed * ratio > unopened && (i.available ?? 0) > unopened;
   });
 }
 
