@@ -1338,12 +1338,13 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json({"success": False, "error": str(exc)}, 409)
             except BrokenPipeError:
                 log.info("Client disconnected before scrape response was sent")
+                return None
             except Exception as exc:
                 log.exception("Scrape failed")
                 try:
                     return self._json({"success": False, "error": str(exc)}, 500)
                 except BrokenPipeError:
-                    pass
+                    return None
             finally:
                 _op_lock.release()
 

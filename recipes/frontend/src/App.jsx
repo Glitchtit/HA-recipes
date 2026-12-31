@@ -161,7 +161,6 @@ function RecipeDetail({ recipe, onClose, onAddToShoppingList, onCook, onDelete, 
   }, [recipe, imgUrl, printing, onToast]);
 
   if (!recipe) return null;
-  const hasOpened = usesOpenedPack(recipe.ingredients);
 
   return (
     <>
@@ -279,7 +278,7 @@ function RecipeDetail({ recipe, onClose, onAddToShoppingList, onCook, onDelete, 
             🍳 Cook (deduct from stock)
           </button>
           <button
-            onClick={() => onAddToShoppingList(hasOpened)}
+            onClick={() => onAddToShoppingList()}
             className="w-full py-3 rounded-xl font-semibold text-white text-sm bg-brand-cobalt hover:bg-brand-cobalt-400 active:bg-brand-cobalt-600 transition-colors"
           >
             Add to shopping list
@@ -326,9 +325,12 @@ function RecipeDetail({ recipe, onClose, onAddToShoppingList, onCook, onDelete, 
 // ---------------------------------------------------------------------------
 // ShoppingListDialog
 // ---------------------------------------------------------------------------
-function ShoppingListDialog({ hasOpened, defaultServings, onSelect, onClose }) {
+function ShoppingListDialog({ ingredients, defaultServings, onSelect, onClose }) {
   const [servings, setServings] = useState(String(defaultServings || 4));
-  const select = (mode) => onSelect(mode, servingsFromInput(servings));
+  const typed = servingsFromInput(servings);
+  const ratio = typed && defaultServings ? typed / defaultServings : 1;
+  const hasOpened = usesOpenedPack(ingredients, ratio);
+  const select = (mode) => onSelect(mode, typed);
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 backdrop-blur-sm overlay-enter"
@@ -767,7 +769,7 @@ export default function App() {
   const [disconnected, setDisconnected] = useState(false);
 
   // Dialogs
-  const [shoppingDialog, setShoppingDialog] = useState(null); // {hasOpened: bool, servings}
+  const [shoppingDialog, setShoppingDialog] = useState(null); // {ingredients, servings}
   const [cookDialog, setCookDialog] = useState(null); // recipe object when open
   const [cookBusy, setCookBusy] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState(null); // {id, name}
@@ -925,8 +927,8 @@ export default function App() {
   }, []);
 
   // ── Shopping list ─────────────────────────────────────────────────
-  const handleAddToShoppingList = useCallback((hasOpened) => {
-    setShoppingDialog({ hasOpened, servings: recipeDetail?.servings });
+  const handleAddToShoppingList = useCallback(() => {
+    setShoppingDialog({ ingredients: recipeDetail?.ingredients, servings: recipeDetail?.servings });
   }, [recipeDetail]);
 
   const handleShoppingSelect = useCallback(
@@ -1335,7 +1337,7 @@ export default function App() {
       {/* Shopping list dialog */}
       {shoppingDialog && (
         <ShoppingListDialog
-          hasOpened={shoppingDialog.hasOpened}
+          ingredients={shoppingDialog.ingredients}
           defaultServings={shoppingDialog.servings}
           onSelect={handleShoppingSelect}
           onClose={() => setShoppingDialog(null)}

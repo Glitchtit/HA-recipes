@@ -3,6 +3,7 @@ Storage resolves every ingredient line into a concept. The importer never
 matches, creates products or guesses units itself."""
 from __future__ import annotations
 
+import io
 import json
 import threading
 import urllib.error
@@ -493,3 +494,27 @@ def test_scrape_route_answers_409_with_the_saved_name(storage):
     assert status == 409
     assert body == {"success": False, "error": 'Already saved as "Rabarberpaj"'}
     assert [p for p, _ in storage].count("recipes") == 1
+
+
+def test_scrape_route_hang_up_writes_one_response_and_returns(monkeypatch):
+    """A phone that hangs up mid-scrape must not make do_POST write a second
+    response to the dead socket (and so not raise out of do_POST)."""
+    monkeypatch.setattr(backend, "_handle_scrape",
+                        lambda url: {"recipe_id": 1, "name": "x", "skipped": []})
+    calls = []
+
+    def _json(self, data, status=200):
+        calls.append((status, data))
+        raise BrokenPipeError(32, "Broken pipe")
+
+    monkeypatch.setattr(backend._Handler, "_json", _json)
+    h = object.__new__(backend._Handler)
+    body = json.dumps({"url": "https://example.com/r"}).encode()
+    h.path = "/api/recipe/scrape"
+    h.headers = {"Content-Length": str(len(body))}
+    h.rfile = io.BytesIO(body)
+    h.do_POST()  # must not raise
+    assert len(calls) == 1
+    assert calls[0][0] == 200
+    assert backend._op_lock.acquire(blocking=False)
+    backend._op_lock.release()
