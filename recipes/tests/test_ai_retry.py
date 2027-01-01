@@ -78,6 +78,27 @@ def test_gemini_refusal_is_not_retried(monkeypatch, sleeps, call, good, expected
 
 
 @BOTH
+def test_gemini_gives_up_and_says_why(monkeypatch, sleeps, call, good, expected):
+    calls = _gemini(monkeypatch, [_GenaiError(429, "RESOURCE_EXHAUSTED. You exceeded your current quota")] * 4)
+    with pytest.raises(ValueError) as err:
+        call("hi")
+    message = str(err.value)
+    assert "Gemini" in message and "4 tries" in message and "quota" in message
+    assert len(calls) == 4 and sleeps
+
+
+@BOTH
+def test_ollama_gives_up_and_says_why(monkeypatch, sleeps, call, good, expected):
+    calls = _ollama(monkeypatch, [requests.ConnectionError(
+        "Failed to establish a new connection: [Errno 111] Connection refused")] * 4)
+    with pytest.raises(ValueError) as err:
+        call("hi")
+    message = str(err.value)
+    assert "Ollama" in message and "refused" in message
+    assert len(calls) == 4 and sleeps
+
+
+@BOTH
 @pytest.mark.parametrize("first", [
     _GenaiError(408, "slow"), _GenaiError(409, "busy"), _GenaiError(429, "RESOURCE_EXHAUSTED"),
     _GenaiError(500, "INTERNAL"), _GenaiError(503, "UNAVAILABLE"), TimeoutError("timed out"),

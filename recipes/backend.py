@@ -118,6 +118,12 @@ def _refusal(provider: str, exc: Exception) -> str:
     return f"{provider} refused the request (HTTP {_status(exc)}: {str(said).strip()[:300]})"
 
 
+def _gave_up(provider: str, tries: int, exc: Exception) -> str:
+    """The last retryable error, once the retries are spent. Keys travel in
+    headers, so the error text holds none."""
+    return f"{provider} did not answer after {tries} tries: {str(exc).strip()[:300]}"
+
+
 def _get_gemini() -> genai.Client:
     global _gemini_client
     if _gemini_client is None:
@@ -159,6 +165,8 @@ def _call_gemini_json(prompt: str) -> dict | list | None:
                 raise ValueError(_refusal("Gemini", exc)) from exc
             exc_str = str(exc)
             log.warning("Gemini attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Gemini", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 # Server-side deadline expiry: wait longer before retry
                 if "DEADLINE_EXCEEDED" in exc_str or "504" in exc_str:
@@ -200,6 +208,8 @@ def _call_ollama_json(prompt: str) -> dict | list | None:
             if not _retryable(exc):
                 raise ValueError(_refusal("Ollama", exc)) from exc
             log.warning("Ollama attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Ollama", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 time.sleep(2 ** attempt)
     return None
@@ -245,6 +255,8 @@ def _call_claude_json(prompt: str) -> dict | list | None:
             if not _retryable(exc):
                 raise ValueError(_refusal("Claude", exc)) from exc
             log.warning("Claude attempt %d/%d failed: %s", attempt, _MAX_RETRIES, exc)
+            if attempt == _MAX_RETRIES:
+                raise ValueError(_gave_up("Claude", _MAX_RETRIES, exc)) from exc
             if attempt < _MAX_RETRIES:
                 time.sleep(2 ** attempt)
     return None
@@ -283,6 +295,8 @@ def _call_gemini_text(prompt: str) -> str | None:
                 raise ValueError(_refusal("Gemini", exc)) from exc
             exc_str = str(exc)
             log.warning("Gemini text attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Gemini", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 if "DEADLINE_EXCEEDED" in exc_str or "504" in exc_str:
                     time.sleep(30)
@@ -311,6 +325,8 @@ def _call_claude_text(prompt: str) -> str | None:
             if not _retryable(exc):
                 raise ValueError(_refusal("Claude", exc)) from exc
             log.warning("Claude text attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Claude", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 time.sleep(2 ** attempt)
     return None
@@ -335,6 +351,8 @@ def _call_ollama_text(prompt: str) -> str | None:
             if not _retryable(exc):
                 raise ValueError(_refusal("Ollama", exc)) from exc
             log.warning("Ollama text attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Ollama", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 time.sleep(2 ** attempt)
     return None
