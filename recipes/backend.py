@@ -1293,7 +1293,7 @@ class _Handler(BaseHTTPRequestHandler):
     def handle(self) -> None:
         try:
             super().handle()
-        except BrokenPipeError:
+        except ConnectionError:
             pass
 
     # ── GET ────────────────────────────────────────────────────────────
@@ -1354,14 +1354,14 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json({"success": True, **result})
             except AlreadySaved as exc:
                 return self._json({"success": False, "error": str(exc)}, 409)
-            except BrokenPipeError:
+            except ConnectionError:
                 log.info("Client disconnected before scrape response was sent")
                 return None
             except Exception as exc:
                 log.exception("Scrape failed")
                 try:
                     return self._json({"success": False, "error": str(exc)}, 500)
-                except BrokenPipeError:
+                except ConnectionError:
                     return None
             finally:
                 _op_lock.release()
@@ -1377,14 +1377,14 @@ class _Handler(BaseHTTPRequestHandler):
             try:
                 result = _handle_reimport(int(m.group(1)))
                 return self._json({"success": True, **result})
-            except BrokenPipeError:
+            except ConnectionError:
                 log.info("Client disconnected before re-import response was sent")
                 return None
             except Exception as exc:
                 log.exception("Re-import failed")
                 try:
                     return self._json({"success": False, "error": str(exc)}, 500)
-                except BrokenPipeError:
+                except ConnectionError:
                     return None
             finally:
                 _op_lock.release()
