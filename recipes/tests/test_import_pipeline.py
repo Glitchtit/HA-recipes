@@ -518,3 +518,49 @@ def test_scrape_route_hang_up_writes_one_response_and_returns(monkeypatch):
     assert calls[0][0] == 200
     assert backend._op_lock.acquire(blocking=False)
     backend._op_lock.release()
+
+
+def test_scrape_route_connection_reset_writes_one_response_and_returns(monkeypatch):
+    """Same, but the phone resets the connection instead of hanging up."""
+    monkeypatch.setattr(backend, "_handle_scrape",
+                        lambda url: {"recipe_id": 1, "name": "x", "skipped": []})
+    calls = []
+
+    def _json(self, data, status=200):
+        calls.append((status, data))
+        raise ConnectionResetError(104, "Connection reset by peer")
+
+    monkeypatch.setattr(backend._Handler, "_json", _json)
+    h = object.__new__(backend._Handler)
+    body = json.dumps({"url": "https://example.com/r"}).encode()
+    h.path = "/api/recipe/scrape"
+    h.headers = {"Content-Length": str(len(body))}
+    h.rfile = io.BytesIO(body)
+    h.do_POST()  # must not raise
+    assert len(calls) == 1
+    assert calls[0][0] == 200
+    assert backend._op_lock.acquire(blocking=False)
+    backend._op_lock.release()
+
+
+def test_reimport_route_connection_reset_writes_one_response_and_returns(monkeypatch):
+    """Same for the re-import route: a reset connection is not a failure."""
+    monkeypatch.setattr(backend, "_handle_reimport",
+                        lambda rid: {"recipe_id": rid, "name": "x", "skipped": []})
+    calls = []
+
+    def _json(self, data, status=200):
+        calls.append((status, data))
+        raise ConnectionResetError(104, "Connection reset by peer")
+
+    monkeypatch.setattr(backend._Handler, "_json", _json)
+    h = object.__new__(backend._Handler)
+    body = b"{}"
+    h.path = "/api/recipe/7/reimport"
+    h.headers = {"Content-Length": str(len(body))}
+    h.rfile = io.BytesIO(body)
+    h.do_POST()  # must not raise
+    assert len(calls) == 1
+    assert calls[0][0] == 200
+    assert backend._op_lock.acquire(blocking=False)
+    backend._op_lock.release()

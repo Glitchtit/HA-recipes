@@ -1,3 +1,8 @@
+## 2.10.17
+
+- When the AI gives up after its retries, the import says why (such as a used-up quota or Ollama not answering) instead of only "Failed to summarize recipe page"
+- An import whose phone drops the connection before the answer arrives no longer logs "Scrape failed", since the recipe was saved
+
 ## 2.10.16
 
 - "Missing + opened" follows the servings you type in Add to shopping list, instead of the recipe's own count

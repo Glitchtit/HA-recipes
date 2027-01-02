@@ -118,6 +118,12 @@ def _refusal(provider: str, exc: Exception) -> str:
     return f"{provider} refused the request (HTTP {_status(exc)}: {str(said).strip()[:300]})"
 
 
+def _gave_up(provider: str, tries: int, exc: Exception) -> str:
+    """The last retryable error, once the retries are spent. Keys travel in
+    headers, so the error text holds none."""
+    return f"{provider} did not answer after {tries} tries: {str(exc).strip()[:300]}"
+
+
 def _get_gemini() -> genai.Client:
     global _gemini_client
     if _gemini_client is None:
@@ -159,6 +165,8 @@ def _call_gemini_json(prompt: str) -> dict | list | None:
                 raise ValueError(_refusal("Gemini", exc)) from exc
             exc_str = str(exc)
             log.warning("Gemini attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Gemini", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 # Server-side deadline expiry: wait longer before retry
                 if "DEADLINE_EXCEEDED" in exc_str or "504" in exc_str:
@@ -200,6 +208,8 @@ def _call_ollama_json(prompt: str) -> dict | list | None:
             if not _retryable(exc):
                 raise ValueError(_refusal("Ollama", exc)) from exc
             log.warning("Ollama attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Ollama", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 time.sleep(2 ** attempt)
     return None
@@ -245,6 +255,8 @@ def _call_claude_json(prompt: str) -> dict | list | None:
             if not _retryable(exc):
                 raise ValueError(_refusal("Claude", exc)) from exc
             log.warning("Claude attempt %d/%d failed: %s", attempt, _MAX_RETRIES, exc)
+            if attempt == _MAX_RETRIES:
+                raise ValueError(_gave_up("Claude", _MAX_RETRIES, exc)) from exc
             if attempt < _MAX_RETRIES:
                 time.sleep(2 ** attempt)
     return None
@@ -283,6 +295,8 @@ def _call_gemini_text(prompt: str) -> str | None:
                 raise ValueError(_refusal("Gemini", exc)) from exc
             exc_str = str(exc)
             log.warning("Gemini text attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Gemini", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 if "DEADLINE_EXCEEDED" in exc_str or "504" in exc_str:
                     time.sleep(30)
@@ -311,6 +325,8 @@ def _call_claude_text(prompt: str) -> str | None:
             if not _retryable(exc):
                 raise ValueError(_refusal("Claude", exc)) from exc
             log.warning("Claude text attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Claude", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 time.sleep(2 ** attempt)
     return None
@@ -335,6 +351,8 @@ def _call_ollama_text(prompt: str) -> str | None:
             if not _retryable(exc):
                 raise ValueError(_refusal("Ollama", exc)) from exc
             log.warning("Ollama text attempt %d/%d failed: %s", attempt, _GEMINI_MAX_RETRIES, exc)
+            if attempt == _GEMINI_MAX_RETRIES:
+                raise ValueError(_gave_up("Ollama", _GEMINI_MAX_RETRIES, exc)) from exc
             if attempt < _GEMINI_MAX_RETRIES:
                 time.sleep(2 ** attempt)
     return None
@@ -1275,7 +1293,7 @@ class _Handler(BaseHTTPRequestHandler):
     def handle(self) -> None:
         try:
             super().handle()
-        except BrokenPipeError:
+        except ConnectionError:
             pass
 
     # ── GET ────────────────────────────────────────────────────────────
@@ -1336,14 +1354,14 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._json({"success": True, **result})
             except AlreadySaved as exc:
                 return self._json({"success": False, "error": str(exc)}, 409)
-            except BrokenPipeError:
+            except ConnectionError:
                 log.info("Client disconnected before scrape response was sent")
                 return None
             except Exception as exc:
                 log.exception("Scrape failed")
                 try:
                     return self._json({"success": False, "error": str(exc)}, 500)
-                except BrokenPipeError:
+                except ConnectionError:
                     return None
             finally:
                 _op_lock.release()
@@ -1359,14 +1377,14 @@ class _Handler(BaseHTTPRequestHandler):
             try:
                 result = _handle_reimport(int(m.group(1)))
                 return self._json({"success": True, **result})
-            except BrokenPipeError:
+            except ConnectionError:
                 log.info("Client disconnected before re-import response was sent")
                 return None
             except Exception as exc:
                 log.exception("Re-import failed")
                 try:
                     return self._json({"success": False, "error": str(exc)}, 500)
-                except BrokenPipeError:
+                except ConnectionError:
                     return None
             finally:
                 _op_lock.release()
